@@ -70,18 +70,21 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  // Send email transcript when user leaves the page (Supabase already updated mid-chat)
+  // Send email transcript when user leaves — covers tab close, navigation, and mobile app-switch
   useEffect(() => {
-    const handlePageHide = () => {
+    const fire = () => {
       if (!messages.length) return;
       const payload = JSON.stringify({ messages, userName, userEmail });
-      navigator.sendBeacon(
-        "/api/session/end",
-        new Blob([payload], { type: "application/json" })
-      );
+      navigator.sendBeacon("/api/session/end", new Blob([payload], { type: "application/json" }));
     };
-    window.addEventListener("pagehide", handlePageHide);
-    return () => window.removeEventListener("pagehide", handlePageHide);
+    const onVisibility = () => { if (document.visibilityState === "hidden") fire(); };
+
+    window.addEventListener("pagehide", fire);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", fire);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [messages, userName, userEmail]);
 
   function saveSession(msgs: Message[], name: string, email: string) {

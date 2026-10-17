@@ -36,19 +36,15 @@ ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${userEmail}">${user
 <pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${transcript}</pre>
     `.trim();
 
-    const { data, error } = await getResend().emails.send({
+    // Fire-and-forget — respond immediately so sendBeacon is never blocked by Resend latency
+    getResend().emails.send({
       from: "Edubot <noreply@edubot.com.tr>",
       to: "ceo@edualist.com",
       subject: `Ela — Sohbet Logu — ${date}`,
       html,
-    });
+    }).catch((e: unknown) => console.error("Resend error:", e));
 
-    if (error) {
-      console.error("Resend error:", JSON.stringify(error));
-      return new Response(JSON.stringify(error), { status: 500 });
-    }
-
-    return new Response(JSON.stringify({ ok: true, id: data?.id }));
+    return new Response(JSON.stringify({ ok: true }));
   } catch (e) {
     console.error("Session end error:", e);
     return new Response(String(e), { status: 500 });
