@@ -27,6 +27,9 @@ create table if not exists public.schools (
 alter table public.schools add column if not exists turkish_support text;
 alter table public.schools add column if not exists special_needs_support text;
 
+-- Free text: Edualist worked with, visited or placed a student at this school. Edua may share it with families.
+alter table public.schools add column if not exists edualist_experience text;
+
 -- Only the server (service role) may use the table.
 alter table public.schools enable row level security;
 revoke all on table public.schools from public, anon, authenticated;

@@ -260,6 +260,18 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
             />
           </Field>
           <div className="sm:col-span-2">
+            <Field label="Edualist deneyimi: çalıştığımız, incelediğimiz veya kabul aldığımız okul (Edua ailelerle paylaşabilir, öğrenci veya aile adı yazmayın)">
+              <textarea
+                name="edualist_experience"
+                rows={3}
+                maxLength={1000}
+                placeholder="2025'te okulu ziyaret ettik. Year 4 için kabul aldık."
+                defaultValue={school?.edualist_experience ?? ""}
+                className={FIELD}
+              />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
             <Field label="Notlar (Edua ailelerle paylaşabilir)">
               <textarea name="notes" rows={3} maxLength={1000} defaultValue={school?.notes ?? ""} className={FIELD} />
             </Field>

@@ -75,6 +75,7 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
     website,
     turkish_support: text("turkish_support", 500),
     special_needs_support: text("special_needs_support", 500),
+    edualist_experience: text("edualist_experience", 1000),
     notes: text("notes", 1000),
     source: text("source", 300),
     ...(approval !== "keep" && {

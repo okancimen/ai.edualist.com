@@ -50,6 +50,8 @@ export type School = {
    */
   turkish_support: string | null;
   special_needs_support: string | null;
+  /** Edualist worked with, visited or placed a student at this school. Null means nothing recorded. */
+  edualist_experience: string | null;
   notes: string | null;
   checked_at: string | null;
   source: string | null;

@@ -93,6 +93,7 @@ function describe(s: School) {
     turkish_support: s.turkish_support ?? "not confirmed",
     special_needs_support: s.special_needs_support ?? "not confirmed",
     website: s.website ?? undefined,
+    edualist_experience: s.edualist_experience ?? undefined,
     notes: s.notes ?? undefined,
     details_checked_by_edualist: s.checked_at ?? "no",
   };
@@ -115,7 +116,9 @@ export function searchSchools(allSchools: School[], input: unknown) {
         (!area || contains(s.area, area)) &&
         (minRating === null || rank(s.rating) <= minRating)
     )
-    .sort((a, b) => Number(!!b.checked_at) - Number(!!a.checked_at) || rank(a.rating) - rank(b.rating));
+    .sort((a, b) => Number(!!b.checked_at) - Number(!!a.checked_at) ||
+        rank(a.rating) - rank(b.rating) ||
+        Number(!!b.edualist_experience) - Number(!!a.edualist_experience));
 
   // A missing detail is not a mismatch: those schools are listed separately.
   const matches: School[] = [];
