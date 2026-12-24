@@ -55,8 +55,6 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
     if (step === "review") formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
 
-  const recipient = partner.agent ? `${partner.agent.name} at ${partner.name}` : partner.name;
-
   async function draft() {
     setWorking(true);
     setError("");
@@ -75,7 +73,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
     setError("");
     const result = await post("/api/partner/share", {
       partner: partner.slug,
-      agent: partner.agent?.id,
+      agent: partner.agentId,
       sessionId: sessionId.current,
       name: userName,
       contact,
@@ -90,7 +88,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
   if (step === "sent") {
     return (
       <p role="status" className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        Your summary has been sent to {recipient}.
+        Your summary has been sent to {partner.name}.
       </p>
     );
   }
@@ -120,7 +118,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
 
   return (
     <form ref={formRef} onSubmit={share} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-900">Review your summary for {recipient}</h2>
+      <h2 className="text-sm font-semibold text-gray-900">Review your summary for {partner.name}</h2>
       <label className="flex flex-col gap-1 text-xs text-gray-600">
         Summary (edit or delete anything you like)
         <textarea
@@ -152,7 +150,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
           className="mt-1"
         />
         <span>
-          I agree that Edualist sends this summary, my name ({userName}) and my contact details to {recipient}.
+          I agree that Edualist sends this summary, my name ({userName}) and my contact details to {partner.name}.
         </span>
       </label>
       {errorMessage}

@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES } from "@/lib/chat-limits";
+import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
 import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/lib/chat-messages";
 import { getPartner } from "@/lib/partners";
 import { retrieveContext } from "@/lib/rag";
@@ -54,7 +54,9 @@ export async function POST(req: Request) {
   const query = userMessages.at(-1)?.content ?? "";
 
   // Retrieve relevant context from the knowledge base
-  let systemPrompt = buildSystemPrompt(partner);
+  let systemPrompt = buildSystemPrompt(
+    partner && { name: partner.name, canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING }
+  );
   if (query) {
     try {
       const timeout = new Promise<string>((resolve) => setTimeout(() => resolve(""), 2500));

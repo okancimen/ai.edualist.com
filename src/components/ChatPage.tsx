@@ -4,12 +4,10 @@ import { useState, useRef, useEffect, FormEvent, KeyboardEvent } from "react";
 import Image from "next/image";
 import { MarkdownMessage } from "@/components/MarkdownMessage";
 import { ShareSummary } from "@/components/ShareSummary";
-import { MAX_MESSAGE_CHARS } from "@/lib/chat-limits";
+import { MAX_MESSAGE_CHARS, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
 import { greeting } from "@/lib/greeting";
 import type { PublicPartner } from "@/lib/partners";
 
-// Includes the visitor's name, which is sent as the first message
-const MESSAGES_BEFORE_SHARING = 4;
 
 type Message = {
   role: "user" | "assistant";
@@ -38,7 +36,7 @@ function UserBubble({ content }: { content: string }) {
 
 export function ChatPage({ partner }: { partner?: PublicPartner }) {
   const partnerSlug = partner?.slug;
-  const agentId = partner?.agent?.id;
+  const agentId = partner?.agentId;
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [nameInput, setNameInput] = useState("");
@@ -196,6 +194,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
   }
 
   const chatStarted = !!userName;
+  const canShare = messages.filter((m) => m.role === "user").length >= USER_MESSAGES_BEFORE_SHARING;
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
@@ -332,7 +331,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
             );
           })}
 
-          {partner && messages.filter((m) => m.role === "user").length >= MESSAGES_BEFORE_SHARING && (
+          {partner && canShare && (
             <ShareSummary
               partner={partner}
               sessionId={sessionId}

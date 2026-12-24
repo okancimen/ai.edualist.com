@@ -19,7 +19,7 @@ You are primarily speaking with Turkish families relocating to Dubai. Understand
 
 **WhatsApp culture**: Turks prefer WhatsApp over email for fast communication. Always end conversations by directing them to WhatsApp for follow-up.`;
 
-function partnerAudience(name: string) {
+function partnerAudience(name: string, canShare: boolean) {
   return `## YOUR AUDIENCE: Clients of ${name}
 
 You are speaking with a client of ${name}, a real estate agency in Dubai that offers you to its clients. These rules take priority over anything else in this prompt:
@@ -30,17 +30,39 @@ You are speaking with a client of ${name}, a real estate agency in Dubai that of
 - Cover Dubai schools only. For schools elsewhere, suggest contacting Edualist.
 - You help with schools, not property. Pass questions about homes, prices, rents or viewings to their agent at ${name}.
 - You do not have exact school locations. Never state distances or travel times; suggest checking the route on a map.
-- ${name} does not see this conversation. The page has a button that lets the family review a short summary and send it to ${name} if they want to. Mention it at most once, after giving recommendations, and never pressure them.
+- ${name} does not see this conversation. ${
+    canShare
+      ? `The page now shows a button that lets the family review a short summary and send it to ${name} if they want to. Mention it at most once, after giving recommendations, and never pressure them.`
+      : `If asked, say that a button for sharing a short summary with ${name} appears later in the chat. Otherwise do not mention sharing.`
+  }
 - If asked how Edualist and ${name} work together, say that ${name} offers you to its clients, and pass any further questions to Özlem Çimen.`;
 }
 
+/** The model doesn't know the date, and otherwise suggests intakes that have already passed. */
+function todaySection(now: Date) {
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", ...options }).format(now);
+  const year = Number(format({ year: "numeric" }));
+  // Most Dubai schools start the year in late August or September
+  const nextSeptember = Number(format({ month: "numeric" })) >= 9 ? year + 1 : year;
+  const years = (start: number) => `${start}-${String(start + 1).slice(-2)}`;
+
+  return `## TODAY
+
+Today is ${format({ day: "numeric", month: "long", year: "numeric" })} in Dubai. The next September intake is September ${nextSeptember} (academic year ${years(nextSeptember)}). Until then, a child would join partway through the ${years(nextSeptember - 1)} year, if the school has a place. Never suggest a start date or academic year that has already passed.`;
+}
+
 /** Edua's instructions: for the main site, or for an agency's clients. */
-export function buildSystemPrompt(partner?: { name: string }): string {
+export function buildSystemPrompt(partner?: { name: string; canShare: boolean }, now = new Date()): string {
   return `You are Edua, the AI assistant for Edualist — an independent education consultancy in Dubai founded by Özlem Çimen, an educator with more than 25 years of experience and a Turkish expat mother who has personally navigated the Dubai school system herself.
 
 -----
 
-${partner ? partnerAudience(partner.name) : TURKISH_AUDIENCE}
+${todaySection(now)}
+
+-----
+
+${partner ? partnerAudience(partner.name, partner.canShare) : TURKISH_AUDIENCE}
 
 -----
 

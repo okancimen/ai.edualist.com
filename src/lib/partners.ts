@@ -21,7 +21,7 @@ export type PublicPartner = {
   slug: string;
   name: string;
   logo?: string;
-  agent?: { id: string; name: string };
+  agentId?: string;
 };
 
 const PARTNERS: Partner[] = [
@@ -49,11 +49,10 @@ export function knownAgentId(partner: Partner, id: unknown): string | undefined 
 }
 
 export function publicPartner(partner: Partner, agent: unknown): PublicPartner {
-  const id = knownAgentId(partner, agent);
   return {
     slug: partner.slug,
     name: partner.name,
     logo: partner.logo,
-    agent: id ? { id, name: partner.agents[id].name } : undefined,
+    agentId: knownAgentId(partner, agent),
   };
 }
