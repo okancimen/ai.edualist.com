@@ -212,7 +212,8 @@ export default function ChatPage() {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            Merhaba! Ben Ela, Edualist'in AI asistanıyım. 🎓 Dünyanın herhangi bir yerinde doğru okulu bulmak için buradayım — başlamak için önce adınızı öğrenebilir miyim?
+            <p>Merhaba! Ben Ela, Edualist&apos;in yapay zekâ asistanıyım. Türkçe veya İngilizce yazabilirsiniz. Başlamak için adınızı öğrenebilir miyim?</p>
+            <p className="mt-2">Hello! I&apos;m Ela, Edualist&apos;s AI assistant. You can write in Turkish or English. May I have your name to start?</p>
           </AssistantBubble>
 
           {!userName && (
