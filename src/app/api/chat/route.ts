@@ -58,7 +58,11 @@ export async function POST(req: Request) {
 
   // Retrieve relevant context from the knowledge base
   let systemPrompt = buildSystemPrompt(
-    partner && { name: partner.name, canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING }
+    partner && {
+      name: partner.name,
+      readerDemo: partner.readerDemo,
+      canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING,
+    }
   );
   if (query) {
     try {

@@ -13,6 +13,8 @@ export type Partner = {
   email: string;
   /** Edua messages allowed per day across all of this agency's clients. */
   dailyMessages: number;
+  /** Set for a preview made for a publisher that has not signed up. The page and Edua then say it is a demo for its readers. */
+  readerDemo?: boolean;
   agents: Record<string, Agent>;
 };
 
@@ -21,6 +23,7 @@ export type PublicPartner = {
   slug: string;
   name: string;
   logo?: string;
+  readerDemo?: boolean;
   agentId?: string;
 };
 
@@ -36,6 +39,15 @@ const PARTNERS: Partner[] = [
       ayse: { name: "Ayşe", email: "ceo@edualist.com" },
       omar: { name: "Omar", email: "ceo@edualist.com" },
     },
+  },
+  {
+    // Preview for a possible partner. Its summaries go to Edualist until they sign up.
+    slug: "dubai-desk",
+    name: "The Dubai Desk",
+    email: "ceo@edualist.com",
+    dailyMessages: 100,
+    readerDemo: true,
+    agents: {},
   },
 ];
 
@@ -53,6 +65,7 @@ export function publicPartner(partner: Partner, agent: unknown): PublicPartner {
     slug: partner.slug,
     name: partner.name,
     logo: partner.logo,
+    readerDemo: partner.readerDemo,
     agentId: knownAgentId(partner, agent),
   };
 }

@@ -215,7 +215,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
           {partner ? (
             <div className="leading-tight">
               <p className="text-lg font-semibold text-gray-900">Edua by Edualist</p>
-              <p className="text-sm text-gray-500">with {partner.name}</p>
+              <p className="text-sm text-gray-500">{partner.readerDemo ? "demo for" : "with"} {partner.name}</p>
             </div>
           ) : (
             <>
@@ -244,12 +244,14 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            {greeting(partner?.name)}
+            {greeting(partner)}
           </AssistantBubble>
 
           {partner && !userName && (
             <p className="pl-1 text-xs text-gray-500">
-              Edualist runs this chat. {partner.name} sees only what you choose to share.
+              {partner.readerDemo
+                ? `This is a demo run by Edualist. Please use made-up details. Summaries go to Edualist, not to ${partner.name}.`
+                : `Edualist runs this chat. ${partner.name} sees only what you choose to share.`}
             </p>
           )}
 
