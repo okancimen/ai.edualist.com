@@ -246,13 +246,13 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            {greeting(partner)}
+            <span className="whitespace-pre-line">{greeting(partner)}</span>
           </AssistantBubble>
 
           {partner && !userName && (
             <p className="pl-1 text-xs text-gray-500">
               {partner.readerDemo
-                ? `Edualist runs this chat. If you share a summary, it goes to Edualist, not to ${partner.name}.`
+                ? "Powered by Edualist.com"
                 : `Edualist runs this chat. ${partner.name} sees only what you choose to share.`}
             </p>
           )}
