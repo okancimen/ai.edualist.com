@@ -3,10 +3,13 @@
 import { FormEvent, RefObject, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import type { ChatMessage } from "@/lib/chat-messages";
+import { textDirection, type GreetingLanguage } from "@/lib/greeting";
 import type { PublicPartner } from "@/lib/partners";
 import { isContact, MAX_SUMMARY_CHARS } from "@/lib/summary";
+import { UI_TEXT } from "@/lib/ui-text";
 
 type Props = {
+  language: GreetingLanguage;
   partner: PublicPartner;
   sessionId: RefObject<string>;
   messages: ChatMessage[];
@@ -15,12 +18,6 @@ type Props = {
   /** True while Edua is replying. */
   busy: boolean;
 };
-
-const ERRORS: Record<string, string> = {
-  empty: "There isn't enough to summarise yet. Tell Edua a little more about what you need.",
-  limit: "The limit for today has been reached. Please try again tomorrow.",
-};
-const FALLBACK_ERROR = "Something went wrong. Please try again.";
 
 const FIELD =
   "w-full rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20";
@@ -41,7 +38,9 @@ async function post(path: string, body: unknown): Promise<{ summary?: string; er
   }
 }
 
-export function ShareSummary({ partner, sessionId, messages, userName, userEmail, busy }: Props) {
+export function ShareSummary({ language, partner, sessionId, messages, userName, userEmail, busy }: Props) {
+  const text = UI_TEXT[language];
+  const dir = textDirection(language);
   const receiver = partner.readerDemo ? "Edualist" : partner.name;
   const [step, setStep] = useState<"closed" | "review" | "sent">("closed");
   const [summary, setSummary] = useState("");
@@ -57,12 +56,16 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
     if (step === "review") formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
 
+  function errorText(code = "") {
+    return code === "empty" ? text.errorEmpty : code === "limit" ? text.errorLimit : text.errorOther;
+  }
+
   async function draft() {
     setWorking(true);
     setError("");
     const result = await post("/api/partner/summary", { partner: partner.slug, messages });
     setWorking(false);
-    if (!result.summary) return setError(ERRORS[result.error ?? ""] ?? FALLBACK_ERROR);
+    if (!result.summary) return setError(errorText(result.error));
     setSummary(result.summary);
     setConsent(false);
     setStep("review");
@@ -70,7 +73,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
 
   async function share(e: FormEvent) {
     e.preventDefault();
-    if (!isContact(contact.trim())) return setError("Please enter a valid phone number or email.");
+    if (!isContact(contact.trim())) return setError(text.errorContact);
     setWorking(true);
     setError("");
     const result = await post("/api/partner/share", {
@@ -83,15 +86,15 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
       consent,
     });
     setWorking(false);
-    if (result.error) return setError(ERRORS[result.error] ?? FALLBACK_ERROR);
+    if (result.error) return setError(errorText(result.error));
     track("summary_shared");
     setStep("sent");
   }
 
   if (step === "sent") {
     return (
-      <p role="status" className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        Your summary has been sent to {receiver}. You may resume your conversation.
+      <p role="status" dir={dir} className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+        {text.sent(receiver)}
       </p>
     );
   }
@@ -104,26 +107,26 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
 
   if (step === "closed") {
     return (
-      <div className="flex flex-col items-start gap-2 pl-1">
+      <div dir={dir} className="flex flex-col items-start gap-2 ps-1">
         <button
           type="button"
           onClick={draft}
           disabled={busy || working}
           className="rounded-xl border border-[#4241db] bg-white px-4 py-2 text-sm font-medium text-[#4241db] hover:bg-[#4241db]/10 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {working ? "Preparing your summary..." : partner.readerDemo ? "Share summary with Edualist" : "Share summary with my agent"}
+          {working ? text.preparing : partner.readerDemo ? text.shareWithEdualist : text.shareWithAgent}
         </button>
-        <p className="text-xs text-gray-500">You can review and edit it before anything is sent.</p>
+        <p className="text-xs text-gray-500">{text.reviewFirst}</p>
         {errorMessage}
       </div>
     );
   }
 
   return (
-    <form ref={formRef} onSubmit={share} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-900">Review your summary for {receiver}</h2>
+    <form ref={formRef} dir={dir} onSubmit={share} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 className="text-sm font-semibold text-gray-900">{text.reviewTitle(receiver)}</h2>
       <label className="flex flex-col gap-1 text-xs text-gray-600">
-        Summary (edit or delete anything you like)
+        {text.summary}
         <textarea
           required
           rows={8}
@@ -134,7 +137,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
         />
       </label>
       <label className="flex flex-col gap-1 text-xs text-gray-600">
-        Your phone number or email
+        {text.contact}
         <input
           type="text"
           required
@@ -153,15 +156,13 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
           className="mt-1"
         />
         <span>
-          {partner.readerDemo
-            ? `I agree to send this summary, my name (${userName}) and my contact details to Edualist.`
-            : `I agree that Edualist sends this summary, my name (${userName}) and my contact details to ${partner.name}.`}
+          {partner.readerDemo ? text.agreeEdualist(userName) : text.agreeAgent(userName, partner.name)}
         </span>
       </label>
       {errorMessage}
       <div className="flex gap-2">
         <button type="submit" disabled={working || !consent} className={PRIMARY}>
-          {working ? "Sending..." : "Send"}
+          {working ? text.sending : text.send}
         </button>
         <button
           type="button"
@@ -172,7 +173,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
           disabled={working}
           className="rounded-xl px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
         >
-          Cancel
+          {text.cancel}
         </button>
       </div>
     </form>

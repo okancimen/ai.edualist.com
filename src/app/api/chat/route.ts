@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
 import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/lib/chat-messages";
 import { getPartner } from "@/lib/partners";
+import { greetingLanguage } from "@/lib/greeting";
 import { retrieveContext } from "@/lib/rag";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { FIND_SCHOOLS, runSchoolSearch } from "@/lib/school-search";
@@ -29,7 +30,11 @@ function refuse(status: number, message: string) {
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { messages?: unknown; partner?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as {
+    messages?: unknown;
+    partner?: unknown;
+    language?: unknown;
+  } | null;
   const messages = parseMessages(body?.messages);
   if (messages?.at(-1)?.role !== "user") return new Response("Invalid request", { status: 400 });
 
@@ -62,7 +67,8 @@ export async function POST(req: Request) {
       name: partner.name,
       readerDemo: partner.readerDemo,
       canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING,
-    }
+    },
+    greetingLanguage(body?.language)
   );
   if (query) {
     try {

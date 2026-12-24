@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect, FormEvent, KeyboardEvent } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore, FormEvent, KeyboardEvent } from "react";
 import Image from "next/image";
 import { Analytics } from "@/components/Analytics";
 import { MarkdownMessage } from "@/components/MarkdownMessage";
 import { ShareSummary } from "@/components/ShareSummary";
 import { track } from "@/lib/analytics";
 import { MAX_MESSAGE_CHARS, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
-import { greeting } from "@/lib/greeting";
+import { greeting, greetingLanguage, textDirection } from "@/lib/greeting";
 import type { PublicPartner } from "@/lib/partners";
+import { UI_TEXT } from "@/lib/ui-text";
 
 
 type Message = {
@@ -36,9 +37,15 @@ function UserBubble({ content }: { content: string }) {
   );
 }
 
+const noSubscription = () => () => {};
+
 export function ChatPage({ partner }: { partner?: PublicPartner }) {
   const partnerSlug = partner?.slug;
   const agentId = partner?.agentId;
+  // The server cannot know it, so the page arrives in English and switches in the browser
+  const language = useSyncExternalStore(noSubscription, () => greetingLanguage(navigator.language), () => "en" as const);
+  const text = UI_TEXT[language];
+  const dir = textDirection(language);
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [nameInput, setNameInput] = useState("");
@@ -110,7 +117,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: chatMessages, partner: partnerSlug }),
+      body: JSON.stringify({ messages: chatMessages, partner: partnerSlug, language }),
     });
 
     if (!res.ok || !res.body) {
@@ -248,20 +255,23 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            <span className="whitespace-pre-line">{greeting(partner)}</span>
+            <p lang={language} dir={dir} className="whitespace-pre-line">
+              {greeting(partner, language)}
+            </p>
           </AssistantBubble>
 
           {partner && !userName && (
-            <p className="pl-1 text-xs text-gray-500">
+            <p dir={partner.readerDemo ? "ltr" : dir} className="px-1 text-xs text-gray-500">
               {partner.readerDemo
                 ? "Powered by Edualist.com"
-                : `Edualist runs this chat. ${partner.name} sees only what you choose to share.`}
+                : text.privacy(partner.name)}
             </p>
           )}
 
           {!userName && (
             <form
-              className="flex flex-col gap-2 pl-1"
+              dir={dir}
+              className="flex flex-col gap-2 ps-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 const trimmed = nameInput.trim();
@@ -281,7 +291,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Your name *"
+                  placeholder={`${text.name} *`}
                   maxLength={100}
                   autoFocus
                   className="w-full sm:w-36 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
@@ -290,7 +300,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Email (optional)"
+                  placeholder={text.email}
                   className="w-full sm:flex-1 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
                 />
                 <button
@@ -298,7 +308,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                   disabled={!nameInput.trim()}
                   className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Continue
+                  {text.continue}
                 </button>
               </div>
             </form>
@@ -351,6 +361,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
 
           {partner && canShare && (
             <ShareSummary
+              language={language}
               partner={partner}
               sessionId={sessionId}
               messages={messages}
@@ -365,6 +376,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
       <div className="border-t border-gray-200 bg-white px-4 py-4">
         <Analytics />
         <form
+          dir={dir}
           className="max-w-2xl mx-auto flex items-end gap-3"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -379,7 +391,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
             onChange={onChangeTextarea}
             onKeyDown={onKeyDown}
             disabled={streaming || !chatStarted}
-            placeholder="Type your question..."
+            placeholder={text.question}
             className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 leading-relaxed outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 max-h-40 bg-white disabled:opacity-50"
           />
           <button
@@ -387,7 +399,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
             disabled={!input.trim() || streaming || !chatStarted}
             className="rounded-xl bg-[#4241db] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Send
+            {text.send}
           </button>
         </form>
         <p className="max-w-2xl mx-auto mt-2 text-xs text-gray-400 text-center">
