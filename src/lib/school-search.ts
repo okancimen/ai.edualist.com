@@ -134,11 +134,16 @@ export function searchSchools(allSchools: School[], input: unknown) {
   }
 
   return {
+    // Both reminders are kept next to the data: Edua follows them less reliably from her instructions alone
+    about_links: "Give every school you name its own google_maps link, in lists and tables too.",
+    about_support_notes:
+      "turkish_support and special_needs_support are what sources state. Edualist has NOT confirmed them, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
     matches: matches.slice(0, MAX_MATCHES).map(describe),
     total_matches: matches.length,
     // A detail the family asked for is not confirmed in the list, so these may or may not fit
     possible_matches: possible.slice(0, MAX_POSSIBLE).map((s) => ({
       ...basics(s),
+      ...(q.needs_turkish_support === true && { turkish_support: s.turkish_support ?? "not confirmed" }),
       ...(q.needs_special_needs_support === true && {
         special_needs_support: s.special_needs_support ?? "not confirmed",
       }),
