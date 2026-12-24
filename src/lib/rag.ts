@@ -23,6 +23,8 @@ export async function retrieveContext(query: string): Promise<string> {
   if (error || !data?.length) return "";
 
   return (data as Document[])
+    // School facts come from the schools table (see school-search.ts)
+    .filter((doc) => doc.source !== "khda")
     .map((doc) => {
       const tag = doc.school_name ? `[Okul: ${doc.school_name}]` : `[${doc.source}]`;
       const title = doc.title ? `${doc.title}\n` : "";

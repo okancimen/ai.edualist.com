@@ -1,0 +1,144 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { AUTHORITIES, CURRICULA, EMIRATES, RATINGS, type School } from "@/lib/school-types";
+import { listSchools } from "@/lib/schools";
+
+const MAX_MATCHES = 8;
+const MAX_POSSIBLE = 40;
+
+export const FIND_SCHOOLS: Anthropic.Tool = {
+  name: "find_schools",
+  description:
+    "Searches Edualist's list of private schools in Dubai and Abu Dhabi. Use it before recommending or comparing schools, or answering about a named school's rating, area, curriculum or fees. All filters are optional.",
+  input_schema: {
+    type: "object",
+    properties: {
+      emirate: {
+        type: "string",
+        enum: [...EMIRATES],
+        description: "Set it whenever the family's emirate is known. Al Ain and Al Dhafra are in Abu Dhabi.",
+      },
+      name: { type: "string", description: "All or part of a school's name" },
+      area: { type: "string", description: "Area or city, for example Al Barsha or Al Ain" },
+      curriculum: { type: "string", enum: [...CURRICULA] },
+      min_rating: { type: "string", enum: ["outstanding", "very-good", "good", "acceptable"] },
+      needs_turkish_support: {
+        type: "boolean",
+        description: "True if Turkish lessons, staff or a Turkish community matter to the family",
+      },
+      needs_special_needs_support: {
+        type: "boolean",
+        description: "True if the family asks for learning support or special educational needs provision",
+      },
+      max_fee_aed: { type: "number", description: "Highest yearly tuition fee the family can pay, in AED" },
+    },
+  },
+};
+
+function normalise(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** True if every word of the search appears in the text. */
+function contains(text: string | null, search: string): boolean {
+  const words = normalise(text ?? "");
+  return normalise(search)
+    .split(" ")
+    .every((word) => words.includes(word));
+}
+
+/** Whether a school offers some kind of support: null means not confirmed. */
+function offers(support: string | null): boolean | null {
+  return support ? !/^(none|no|yok|hayır)(?![\p{L}\p{N}])/iu.test(support.trim()) : null;
+}
+
+function rank(rating: string | null): number {
+  const i = (RATINGS as readonly string[]).indexOf(rating ?? "");
+  return i < 0 ? RATINGS.length : i;
+}
+
+function basics(s: School) {
+  return {
+    name: s.name,
+    emirate: s.emirate,
+    area: s.area,
+    rating: s.rating,
+    rated_by: AUTHORITIES[s.emirate],
+    // rating_year is left out on purpose: only admins see it
+    curricula: s.curricula.length ? s.curricula : "not confirmed",
+  };
+}
+
+function describe(s: School) {
+  return {
+    ...basics(s),
+    grades: s.grades ?? "not confirmed",
+    yearly_fees_aed: s.fees.length ? s.fees : "not confirmed",
+    fees_year: s.fees.length ? (s.fees_year ?? "not known") : undefined,
+    turkish_support: s.turkish_support ?? "not confirmed",
+    special_needs_support: s.special_needs_support ?? "not confirmed",
+    website: s.website ?? undefined,
+    notes: s.notes ?? undefined,
+    details_checked_by_edualist: s.checked_at ?? "no",
+  };
+}
+
+export function searchSchools(allSchools: School[], input: unknown) {
+  const q = (typeof input === "object" && input ? input : {}) as Record<string, unknown>;
+  const schools = q.emirate ? allSchools.filter((s) => s.emirate === q.emirate) : allSchools;
+  const name = typeof q.name === "string" ? q.name : "";
+  const area = typeof q.area === "string" ? q.area : "";
+  const curriculum = typeof q.curriculum === "string" ? q.curriculum : "";
+  const minRating = typeof q.min_rating === "string" ? rank(q.min_rating) : null;
+  const maxFee = typeof q.max_fee_aed === "number" ? q.max_fee_aed : null;
+
+  const base = schools
+    .filter(
+      (s) =>
+        (!name || contains(s.name, name)) &&
+        (!area || contains(s.area, area)) &&
+        (minRating === null || rank(s.rating) <= minRating)
+    )
+    .sort((a, b) => Number(!!b.checked_at) - Number(!!a.checked_at) || rank(a.rating) - rank(b.rating));
+
+  // A missing detail is not a mismatch: those schools are listed separately.
+  const matches: School[] = [];
+  const possible: School[] = [];
+  for (const s of base) {
+    if (curriculum && s.curricula.length && !s.curricula.includes(curriculum)) continue;
+    if (maxFee !== null && s.fees.length && s.fees.every((f) => f.aed > maxFee)) continue;
+    const support = [
+      ...(q.needs_turkish_support === true ? [offers(s.turkish_support)] : []),
+      ...(q.needs_special_needs_support === true ? [offers(s.special_needs_support)] : []),
+    ];
+    if (support.includes(false)) continue;
+    const unknown =
+      (curriculum && !s.curricula.length) || (maxFee !== null && !s.fees.length) || support.includes(null);
+    (unknown ? possible : matches).push(s);
+  }
+
+  return {
+    matches: matches.slice(0, MAX_MATCHES).map(describe),
+    total_matches: matches.length,
+    // A detail the family asked for is not confirmed in the list, so these may or may not fit
+    possible_matches: possible.slice(0, MAX_POSSIBLE).map(basics),
+    // Lets Edua retry when the family's name for an area differs from the list's
+    known_areas:
+      area && !schools.some((s) => contains(s.area, area))
+        ? [...new Set(schools.flatMap((s) => s.area ?? []))].sort()
+        : undefined,
+  };
+}
+
+export async function runSchoolSearch(input: unknown): Promise<{ content: string; is_error?: boolean }> {
+  try {
+    return { content: JSON.stringify(searchSchools(await listSchools(), input)) };
+  } catch (e) {
+    console.error("School search failed:", e);
+    return { content: "The school list is unavailable right now.", is_error: true };
+  }
+}

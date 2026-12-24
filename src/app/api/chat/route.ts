@@ -4,17 +4,20 @@ import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/l
 import { getPartner } from "@/lib/partners";
 import { retrieveContext } from "@/lib/rag";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { FIND_SCHOOLS, runSchoolSearch } from "@/lib/school-search";
 import { buildSystemPrompt } from "@/lib/system-prompt";
 
 const client = new Anthropic();
+
+const MAX_SEARCH_ROUNDS = 3;
 
 const WHATSAPP = "[WhatsApp](https://wa.me/971502709379)";
 const LIMIT_MESSAGES = {
   minute:
     "Çok hızlı mesaj gönderiyorsunuz. Lütfen bir dakika sonra tekrar deneyin.\n\nYou're sending messages very quickly. Please try again in a minute.",
-  day: `Bugünlük mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached today's message limit. You can message Özlem on ${WHATSAPP}.`,
-  site: `Edua bugün çok yoğun. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nEdua is very busy today. You can message Özlem on ${WHATSAPP}.`,
-  chat: `Bu sohbet için mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached the message limit for this chat. You can message Özlem on ${WHATSAPP}.`,
+  day: `Bugünlük mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached today's message limit. You can message Ozlem on ${WHATSAPP}.`,
+  site: `Edua bugün çok yoğun. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nEdua is very busy today. You can message Ozlem on ${WHATSAPP}.`,
+  chat: `Bu sohbet için mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached the message limit for this chat. You can message Ozlem on ${WHATSAPP}.`,
   long: `Mesajınız çok uzun. Lütfen ${MAX_MESSAGE_CHARS} karakterden kısa yazın.\n\nYour message is too long. Please keep it under ${MAX_MESSAGE_CHARS} characters.`,
 };
 
@@ -69,26 +72,53 @@ export async function POST(req: Request) {
     }
   }
 
-  const stream = await client.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 2048,
-    system: systemPrompt,
-    messages,
-    stream: true,
-  });
-
   const encoder = new TextEncoder();
   const readable = new ReadableStream({
     async start(controller) {
-      for await (const event of stream) {
-        if (
-          event.type === "content_block_delta" &&
-          event.delta.type === "text_delta"
-        ) {
-          controller.enqueue(encoder.encode(event.delta.text));
+      try {
+        const conversation: Anthropic.MessageParam[] = [...messages];
+        let wroteText = false;
+
+        for (let round = 0; round <= MAX_SEARCH_ROUNDS; round++) {
+          const stream = client.messages.stream({
+            model: "claude-sonnet-4-6",
+            max_tokens: 2048,
+            system: systemPrompt,
+            messages: conversation,
+            tools: [FIND_SCHOOLS],
+            // The last round must answer with what has been found
+            tool_choice: { type: round < MAX_SEARCH_ROUNDS ? "auto" : "none" },
+          });
+
+          let startsNewPart = wroteText;
+          for await (const event of stream) {
+            if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+              const separator = startsNewPart ? "\n\n" : "";
+              controller.enqueue(encoder.encode(separator + event.delta.text));
+              startsNewPart = false;
+              wroteText = true;
+            }
+          }
+
+          const reply = await stream.finalMessage();
+          if (reply.stop_reason !== "tool_use") break;
+
+          const results = await Promise.all(
+            reply.content
+              .filter((block) => block.type === "tool_use")
+              .map(async (block) => ({
+                type: "tool_result" as const,
+                tool_use_id: block.id,
+                ...(await runSchoolSearch(block.input)),
+              }))
+          );
+          conversation.push({ role: "assistant", content: reply.content }, { role: "user", content: results });
         }
+        controller.close();
+      } catch (e) {
+        console.error("Chat reply failed:", e);
+        controller.error(e);
       }
-      controller.close();
     },
   });
 

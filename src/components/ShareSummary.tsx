@@ -88,7 +88,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
   if (step === "sent") {
     return (
       <p role="status" className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        Your summary has been sent to {partner.name}.
+        Your summary has been sent to {partner.name}. You may resume your conversation.
       </p>
     );
   }

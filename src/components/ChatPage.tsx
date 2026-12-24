@@ -129,7 +129,18 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
     let fullContent = "";
 
     while (true) {
-      const { done, value } = await reader.read();
+      const part = await reader.read().catch(() => null);
+      if (!part) {
+        // The reply broke off: say so, and let the visitor try again
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          const error = "Something went wrong. Please try again. / Bir hata oluştu, lütfen tekrar deneyin.";
+          return [...prev.slice(0, -1), { ...last, content: last.content ? `${last.content}\n\n${error}` : error }];
+        });
+        setStreaming(false);
+        return;
+      }
+      const { done, value } = part;
       if (done) break;
       const chunk = decoder.decode(value, { stream: true });
       fullContent += chunk;

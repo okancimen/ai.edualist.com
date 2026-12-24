@@ -58,7 +58,7 @@ Hayır. Kabul kararını okul verir. Edualist uygun okulları seçmenize ve iyi 
 An independent education consultancy based in Dubai. It helps families with school selection, admissions, school transfers and academic coaching in Dubai, Abu Dhabi and other countries. Consultations are in English or Turkish and can take place online.
 
 **Who is the founder?**
-Özlem Çimen, an educator with more than 25 years of experience in education.
+Ozlem Cimen, an educator with more than 25 years of experience in education.
 
 **How much do the consultancy packages cost?** (December 2026, one-off fee)
 
@@ -73,7 +73,7 @@ An independent education consultancy based in Dubai. It helps families with scho
 - 4 calls a week
 - Support for 3 school interviews
 - Application and deadline tracking
-- Özlem Çimen handles correspondence with schools directly
+- Ozlem Cimen handles correspondence with schools directly
 - Waiting-list follow-up
 - 10 hours of one-to-one English lessons
 - Settling-in support after enrolment
