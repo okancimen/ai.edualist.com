@@ -22,10 +22,13 @@ export async function POST(req: Request) {
         { onConflict: "session_id" }
       );
 
-    if (error) console.error("Session upsert error:", error.message);
+    if (error) {
+      console.error("Session save failed:", error.code, error.message);
+      return new Response("Session save failed", { status: 500 });
+    }
     return new Response("ok");
   } catch (e) {
-    console.error("Session save error:", e);
-    return new Response("ok");
+    console.error("Session save failed:", e);
+    return new Response("Session save failed", { status: 500 });
   }
 }

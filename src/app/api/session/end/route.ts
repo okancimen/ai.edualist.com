@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { Resend } from "resend";
 
 function getResend() {
@@ -36,13 +37,21 @@ ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${userEmail}">${user
 <pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${transcript}</pre>
     `.trim();
 
-    // Fire-and-forget — respond immediately so sendBeacon is never blocked by Resend latency
-    getResend().emails.send({
-      from: "Edubot <noreply@edubot.com.tr>",
-      to: "ceo@edualist.com",
-      subject: `Ela — Sohbet Logu — ${date}`,
-      html,
-    }).catch((e: unknown) => console.error("Resend error:", e));
+    // Respond immediately so sendBeacon is never blocked by Resend latency;
+    // after() keeps the function alive until the email has been sent.
+    after(async () => {
+      try {
+        const { error } = await getResend().emails.send({
+          from: "Edubot <noreply@edubot.com.tr>",
+          to: "ceo@edualist.com",
+          subject: `Ela — Sohbet Logu — ${date}`,
+          html,
+        });
+        if (error) console.error("Transcript email failed:", error);
+      } catch (e) {
+        console.error("Transcript email failed:", e);
+      }
+    });
 
     return new Response(JSON.stringify({ ok: true }));
   } catch (e) {

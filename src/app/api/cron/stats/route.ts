@@ -6,12 +6,14 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-function formatDate(d: Date) {
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const yyyy = d.getUTCFullYear();
-  return `${dd}.${mm}.${yyyy}`;
+const HOUR = 60 * 60 * 1000;
+
+function formatDubai(d: Date, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat("tr-TR", { timeZone: "Asia/Dubai", ...options }).format(d);
 }
+
+const DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+const DATE_TIME: Intl.DateTimeFormatOptions = { ...DATE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
 
 export const maxDuration = 60;
 
@@ -22,13 +24,16 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Query all sessions from the last 24 hours
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    // Cover the 24 hours up to the start of the current hour, so consecutive
+    // reports neither overlap nor leave gaps if the cron starts a few minutes late.
+    const until = new Date(Math.floor(Date.now() / HOUR) * HOUR);
+    const since = new Date(until.getTime() - 24 * HOUR);
 
     const { data: sessions, error } = await getSupabase()
       .from("sessions")
       .select("*")
-      .gte("created_at", since.toISOString());
+      .gte("created_at", since.toISOString())
+      .lt("created_at", until.toISOString());
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
@@ -42,24 +47,6 @@ export async function GET(req: NextRequest) {
         ) / 10
       : 0;
 
-    type AnswerTally = Record<string, number>;
-    const levelTally: AnswerTally = {};
-    const curriculumTally: AnswerTally = {};
-    const budgetTally: AnswerTally = {};
-
-    for (const s of sessions ?? []) {
-      const a = Array.isArray(s.answers) ? s.answers : [];
-      if (a[0] && a[0] !== "—") levelTally[a[0]] = (levelTally[a[0]] ?? 0) + 1;
-      if (a[2] && a[2] !== "—") curriculumTally[a[2]] = (curriculumTally[a[2]] ?? 0) + 1;
-      if (a[4] && a[4] !== "—") budgetTally[a[4]] = (budgetTally[a[4]] ?? 0) + 1;
-    }
-
-    const toRows = (tally: AnswerTally) =>
-      Object.entries(tally)
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => `<tr><td>${k}</td><td><strong>${v}</strong></td></tr>`)
-        .join("");
-
     const leads =
       sessions
         ?.filter((s) => s.user_email)
@@ -69,11 +56,12 @@ export async function GET(req: NextRequest) {
         )
         .join("") ?? "";
 
-    const date = formatDate(since);
+    const date = formatDubai(until, DATE);
+    const period = `${formatDubai(since, DATE_TIME)} – ${formatDubai(until, DATE_TIME)} (Dubai saati)`;
 
     const html = `
 <h2>Ela by Edualist — Günlük İstatistik Raporu</h2>
-<p><strong>Tarih:</strong> ${date}</p>
+<p><strong>Dönem:</strong> ${period}</p>
 <hr/>
 <h3>Genel</h3>
 <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse">
@@ -82,20 +70,7 @@ export async function GET(req: NextRequest) {
   <tr><td>Ortalama mesaj sayısı</td><td><strong>${avgMessages}</strong></td></tr>
 </table>
 
-${
-  total > 0
-    ? `
-<h3>Eğitim Seviyesi</h3>
-<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th>Seviye</th><th>Sayı</th></tr>${toRows(levelTally)}</table>
-
-<h3>Müfredat</h3>
-<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th>Müfredat</th><th>Sayı</th></tr>${toRows(curriculumTally)}</table>
-
-<h3>Bütçe</h3>
-<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th>Bütçe</th><th>Sayı</th></tr>${toRows(budgetTally)}</table>
-`
-    : "<p>Son 24 saatte sohbet yapılmadı.</p>"
-}
+${total === 0 ? "<p>Son 24 saatte sohbet yapılmadı.</p>" : ""}
 
 ${
   withEmail > 0
