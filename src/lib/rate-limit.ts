@@ -23,6 +23,15 @@ const LIMITS = {
     { name: "day", scope: "ip", windowSeconds: DAY, max: 120 },
     { name: "site", scope: "site", windowSeconds: DAY, max: 600 },
   ],
+  // An agency's client asks for a draft summary, then sends it to their agent.
+  summary: [
+    { name: "day", scope: "ip", windowSeconds: DAY, max: 20 },
+    { name: "site", scope: "site", windowSeconds: DAY, max: 100 },
+  ],
+  share: [
+    { name: "day", scope: "ip", windowSeconds: DAY, max: 10 },
+    { name: "site", scope: "site", windowSeconds: DAY, max: 50 },
+  ],
   // No site-wide limit: it would let a stranger lock the owner out.
   login: [{ name: "quarter", scope: "ip", windowSeconds: 15 * MINUTE, max: 10 }],
 } satisfies Record<string, Limit[]>;
@@ -36,18 +45,30 @@ function hashIp(headers: Headers): string {
     .slice(0, 32);
 }
 
-/** Returns the name of the exceeded limit, or null if the request is allowed. */
+/**
+ * Returns the name of the exceeded limit, or null if the request is allowed.
+ * An agency has its own "site" counters, so it can't use up the main site's allowance.
+ */
 export async function checkRateLimit(
   headers: Headers,
   action: keyof typeof LIMITS,
-  { onFailure = "allow" }: { onFailure?: "allow" | "block" } = {}
+  {
+    onFailure = "allow",
+    partner,
+  }: { onFailure?: "allow" | "block"; partner?: { slug: string; dailyMessages: number } } = {}
 ): Promise<string | null> {
-  const limits: Limit[] = LIMITS[action];
+  const limits: Limit[] = LIMITS[action].map((l: Limit) => {
+    if (!partner || l.scope !== "site") return l;
+    if (action === "chat") return { ...l, max: partner.dailyMessages };
+    if (action === "save") return { ...l, max: Math.ceil(partner.dailyMessages * 1.2) };
+    return l;
+  });
+  const site = partner ? `partner-${partner.slug}` : "all";
   try {
     const ip = hashIp(headers);
     const { data, error } = await getSupabase()
       .rpc("hit_rate_limits", {
-        p_keys: limits.map((l) => `${action}:${l.name}:${l.scope === "ip" ? ip : "all"}`),
+        p_keys: limits.map((l) => `${action}:${l.name}:${l.scope === "ip" ? ip : site}`),
         p_window_seconds: limits.map((l) => l.windowSeconds),
         p_limits: limits.map((l) => l.max),
       })

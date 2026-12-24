@@ -1,5 +1,7 @@
 import { after } from "next/server";
+import { escapeHtml } from "@/lib/escape-html";
 import { Resend } from "resend";
+import { getPartner, knownAgentId } from "@/lib/partners";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 function getResend() {
@@ -8,14 +10,6 @@ function getResend() {
 
 const MAX_BODY_CHARS = 300_000;
 
-function escapeHtml(text: string) {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 type Message = { role: "user" | "assistant"; content: string };
 
 export async function POST(req: Request) {
@@ -23,16 +17,21 @@ export async function POST(req: Request) {
     const body = await req.text();
     if (body.length > MAX_BODY_CHARS) return new Response("Too large", { status: 413 });
 
-    const { messages, userName, userEmail } = JSON.parse(body) as {
+    const { messages, userName, userEmail, partner: partnerSlug, agent } = JSON.parse(body) as {
       messages: Message[];
       answers?: string[];
       userName?: string;
       userEmail?: string;
+      partner?: string;
+      agent?: string;
     };
 
     if (!messages?.length) return new Response("ok");
 
-    if (await checkRateLimit(req.headers, "transcript")) {
+    const partner = getPartner(partnerSlug);
+    const agentId = partner && knownAgentId(partner, agent);
+
+    if (await checkRateLimit(req.headers, "transcript", { partner })) {
       return new Response("Too many requests", { status: 429 });
     }
 
@@ -51,6 +50,7 @@ export async function POST(req: Request) {
 <p><strong>Tarih:</strong> ${date}</p>
 ${userName ? `<p><strong>Ad:</strong> ${escapeHtml(userName)}</p>` : ""}
 ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
+${partner ? `<p><strong>Acente:</strong> ${escapeHtml(partner.name)}${agentId ? ` (${escapeHtml(partner.agents[agentId].name)})` : ""}</p>` : ""}
 <hr/>
 <pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${escapeHtml(transcript)}</pre>
     `.trim();
@@ -60,7 +60,7 @@ ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEma
     after(async () => {
       try {
         const { error } = await getResend().emails.send({
-          from: "Edubot <noreply@edubot.com.tr>",
+          from: "Edua <noreply@edubot.com.tr>",
           to: "ceo@edualist.com",
           subject: `Edua — Sohbet Logu — ${date}`,
           html,

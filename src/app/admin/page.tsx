@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isValidAdminSession } from "@/lib/admin-session";
+import { getPartner } from "@/lib/partners";
 import { getSupabase } from "@/lib/supabase";
 import { LoginForm } from "./LoginForm";
 import { logout } from "./actions";
@@ -19,13 +20,33 @@ export default async function AdminPage({
 
   const { data: leads } = await getSupabase()
     .from("sessions")
-    .select("user_name, user_email, message_count, created_at, messages, utm_source")
+    .select("*") // the agency columns exist only after supabase/partners.sql has been run
     .not("user_email", "is", null)
     .order("created_at", { ascending: false });
 
   const { count: totalSessions } = await getSupabase()
     .from("sessions")
     .select("*", { count: "exact", head: true });
+
+  const { data: agencyChats } = await getSupabase()
+    .from("sessions")
+    .select("partner, partner_agent, summary_shared_at")
+    .not("partner", "is", null);
+
+  const agencies = new Map<string, { agency: string; agent: string; chats: number; shared: number }>();
+  for (const chat of agencyChats ?? []) {
+    const partner = getPartner(chat.partner);
+    const key = `${chat.partner}/${chat.partner_agent ?? ""}`;
+    const row = agencies.get(key) ?? {
+      agency: partner?.name ?? chat.partner,
+      agent: partner?.agents[chat.partner_agent]?.name ?? chat.partner_agent ?? "—",
+      chats: 0,
+      shared: 0,
+    };
+    row.chats += 1;
+    if (chat.summary_shared_at) row.shared += 1;
+    agencies.set(key, row);
+  }
 
   const rows = (leads ?? []) as Parameters<typeof LeadsTable>[0]["rows"];
 
@@ -57,6 +78,35 @@ export default async function AdminPage({
             }
           />
         </div>
+
+        {/* Agencies */}
+        {agencies.size > 0 && (
+          <div>
+            <h2 className="text-sm font-semibold text-gray-700 mb-3">Acenteler</h2>
+            <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
+                    <th className="px-4 py-3 font-medium">Acente</th>
+                    <th className="px-4 py-3 font-medium">Danışman</th>
+                    <th className="px-4 py-3 font-medium text-right">Sohbet</th>
+                    <th className="px-4 py-3 font-medium text-right">Paylaşılan özet</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...agencies].map(([key, a]) => (
+                    <tr key={key} className="border-b border-gray-50 last:border-0 text-gray-700">
+                      <td className="px-4 py-3">{a.agency}</td>
+                      <td className="px-4 py-3">{a.agent}</td>
+                      <td className="px-4 py-3 text-right">{a.chats}</td>
+                      <td className="px-4 py-3 text-right">{a.shared}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Leads table */}
         <div>

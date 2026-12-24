@@ -1,5 +1,6 @@
 import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES } from "@/lib/chat-limits";
 import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/lib/chat-messages";
+import { getPartner, knownAgentId } from "@/lib/partners";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getSupabase } from "@/lib/supabase";
 
@@ -27,7 +28,10 @@ export async function POST(req: Request) {
       return new Response("Too large", { status: 413 });
     }
 
-    if (await checkRateLimit(req.headers, "save")) {
+    const partner = getPartner(body.partner);
+    if (body.partner && !partner) return new Response("Unknown partner", { status: 400 });
+
+    if (await checkRateLimit(req.headers, "save", { partner })) {
       return new Response("Too many requests", { status: 429 });
     }
 
@@ -45,6 +49,11 @@ export async function POST(req: Request) {
           utm_source: text(utm.source, 200),
           utm_medium: text(utm.medium, 200),
           utm_campaign: text(utm.campaign, 200),
+          // Left out for the main site, so it works even before supabase/partners.sql has been run
+          ...(partner && {
+            partner: partner.slug,
+            partner_agent: knownAgentId(partner, body.agent) ?? null,
+          }),
         },
         { onConflict: "session_id" }
       );

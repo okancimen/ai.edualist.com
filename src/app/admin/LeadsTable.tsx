@@ -11,6 +11,7 @@ type Session = {
   created_at: string;
   messages: Message[] | null;
   utm_source: string | null;
+  partner?: string | null;
 };
 
 function formatDate(iso: string) {
@@ -26,9 +27,29 @@ function formatDate(iso: string) {
 
 export function LeadsTable({ rows }: { rows: Session[] }) {
   const [selected, setSelected] = useState<Session | null>(null);
+  const [agency, setAgency] = useState("");
+
+  const agencies = [...new Set(rows.flatMap((r) => r.partner ?? []))].sort();
+  const visible = rows.filter((r) => !agency || (agency === "-" ? !r.partner : r.partner === agency));
 
   return (
     <>
+      {agencies.length > 0 && (
+        <select
+          aria-label="Acente filtresi"
+          value={agency}
+          onChange={(e) => setAgency(e.target.value)}
+          className="mb-3 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700"
+        >
+          <option value="">Tümü</option>
+          <option value="-">Ana site</option>
+          {agencies.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      )}
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
         <table className="w-full text-sm">
           <thead>
@@ -41,7 +62,7 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((s, i) => (
+            {visible.map((s, i) => (
               <tr
                 key={i}
                 className="border-b border-gray-50 last:border-0 hover:bg-gray-50"
@@ -67,7 +88,11 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  {s.utm_source ? (
+                  {s.partner ? (
+                    <span className="rounded-full bg-[#4241db]/10 px-2 py-0.5 text-xs text-[#4241db]">
+                      {s.partner}
+                    </span>
+                  ) : s.utm_source ? (
                     <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
                       {s.utm_source}
                     </span>
