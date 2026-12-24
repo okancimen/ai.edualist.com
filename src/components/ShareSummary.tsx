@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, RefObject, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 import type { ChatMessage } from "@/lib/chat-messages";
 import type { PublicPartner } from "@/lib/partners";
 import { isContact, MAX_SUMMARY_CHARS } from "@/lib/summary";
@@ -83,6 +84,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
     });
     setWorking(false);
     if (result.error) return setError(ERRORS[result.error] ?? FALLBACK_ERROR);
+    track("summary_shared");
     setStep("sent");
   }
 

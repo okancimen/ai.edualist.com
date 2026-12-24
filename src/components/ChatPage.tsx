@@ -2,8 +2,10 @@
 
 import { useState, useRef, useEffect, FormEvent, KeyboardEvent } from "react";
 import Image from "next/image";
+import { Analytics } from "@/components/Analytics";
 import { MarkdownMessage } from "@/components/MarkdownMessage";
 import { ShareSummary } from "@/components/ShareSummary";
+import { track } from "@/lib/analytics";
 import { MAX_MESSAGE_CHARS, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
 import { greeting } from "@/lib/greeting";
 import type { PublicPartner } from "@/lib/partners";
@@ -270,6 +272,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                 const initial: Message[] = [{ role: "user", content: trimmed }];
                 setMessages(initial);
                 isAtBottomRef.current = true;
+                track("chat_started");
                 streamMessage(initial, trimmed, email);
               }}
             >
@@ -360,6 +363,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
       </main>
 
       <div className="border-t border-gray-200 bg-white px-4 py-4">
+        <Analytics />
         <form
           className="max-w-2xl mx-auto flex items-end gap-3"
           onSubmit={(e: FormEvent) => {
