@@ -44,7 +44,10 @@ export type School = {
   latitude: number | null;
   longitude: number | null;
   website: string | null;
-  /** Null means not confirmed. Starts with "None" if the school offers nothing. */
+  /**
+   * Null means not confirmed. Starts with "None" if the school offers nothing,
+   * or "Unverified:" if the note is too weak to count as offering support.
+   */
   turkish_support: string | null;
   special_needs_support: string | null;
   notes: string | null;

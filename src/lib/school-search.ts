@@ -51,14 +51,24 @@ function contains(text: string | null, search: string): boolean {
     .every((word) => words.includes(word));
 }
 
-/** Whether a school offers some kind of support: null means not confirmed. */
+/** Whether a school offers some kind of support: null means not confirmed or not verified. */
 function offers(support: string | null): boolean | null {
-  return support ? !/^(none|no|yok|hayır)(?![\p{L}\p{N}])/iu.test(support.trim()) : null;
+  return support && !/^unverified\b/i.test(support.trim()) ? !/^(none|no|yok|hayır)(?![\p{L}\p{N}])/iu.test(support.trim()) : null;
 }
 
 function rank(rating: string | null): number {
   const i = (RATINGS as readonly string[]).indexOf(rating ?? "");
   return i < 0 ? RATINGS.length : i;
+}
+
+/** A pin if the location is known, otherwise a search for the school. */
+function mapLink(s: School): string {
+  const query =
+    s.latitude !== null && s.longitude !== null
+      ? `${s.latitude},${s.longitude}`
+      : [s.name, s.area, s.emirate].filter(Boolean).join(", ");
+  // URLSearchParams also encodes brackets, which would break a Markdown link
+  return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query })}`;
 }
 
 function basics(s: School) {
@@ -70,6 +80,7 @@ function basics(s: School) {
     rated_by: AUTHORITIES[s.emirate],
     // rating_year is left out on purpose: only admins see it
     curricula: s.curricula.length ? s.curricula : "not confirmed",
+    google_maps: mapLink(s),
   };
 }
 
@@ -99,7 +110,8 @@ export function searchSchools(allSchools: School[], input: unknown) {
   const base = schools
     .filter(
       (s) =>
-        (!name || contains(s.name, name)) &&
+        // Families often add the area or emirate to the name
+        (!name || contains(`${s.name} ${s.area ?? ""} ${s.emirate}`, name)) &&
         (!area || contains(s.area, area)) &&
         (minRating === null || rank(s.rating) <= minRating)
     )
@@ -125,7 +137,12 @@ export function searchSchools(allSchools: School[], input: unknown) {
     matches: matches.slice(0, MAX_MATCHES).map(describe),
     total_matches: matches.length,
     // A detail the family asked for is not confirmed in the list, so these may or may not fit
-    possible_matches: possible.slice(0, MAX_POSSIBLE).map(basics),
+    possible_matches: possible.slice(0, MAX_POSSIBLE).map((s) => ({
+      ...basics(s),
+      ...(q.needs_special_needs_support === true && {
+        special_needs_support: s.special_needs_support ?? "not confirmed",
+      }),
+    })),
     // Lets Edua retry when the family's name for an area differs from the list's
     known_areas:
       area && !schools.some((s) => contains(s.area, area))
