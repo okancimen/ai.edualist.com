@@ -35,7 +35,7 @@ async function scrapeKhda(): Promise<RawDocument[]> {
 
     // Rating is in the preceding ~3000 chars of the block
     const before = html.substring(Math.max(0, match.index - 3000), match.index);
-    const ratingMatches = before.match(/rating-(outstanding|very-good|good|acceptable|not-inspected-yet)/g);
+    const ratingMatches = before.match(/rating-(outstanding|very-good|good|acceptable|very-weak|weak|not-inspected-yet)/g);
     const rating = ratingMatches ? ratingMatches[ratingMatches.length - 1].replace("rating-", "") : "unknown";
 
     // Area is right after the anchor
@@ -48,11 +48,14 @@ async function scrapeKhda(): Promise<RawDocument[]> {
       source: "khda",
       school_name: schoolName,
       title: `${schoolName} — KHDA Rating`,
-      content: `Okul: ${schoolName}. KHDA değerlendirmesi: ${ratingLabel}. ${area ? `Konum: ${area}, Dubai.` : "Dubai."} Kaynak: KHDA (Dubai Knowledge and Human Development Authority). Yıl: 2025-2026.`,
-      url: `https://web.khda.gov.ae${href}`,
+      content: `Okul: ${schoolName}. KHDA değerlendirmesi: ${ratingLabel}. ${area ? `Konum: ${area}, Dubai.` : "Dubai."} Kaynak: KHDA (Dubai Knowledge and Human Development Authority). Denetim yılı belirtilmemiştir; okulla veya KHDA ile teyit edin.`,
+      url: new URL(href.replace(/&amp;/g, "&"), res.url).href,
       metadata: { rating, area },
     });
   }
+
+  // KHDA may answer with a bot-protection page instead of the directory (seen in December 2026)
+  if (!docs.length) throw new Error("KHDA returned no schools; the directory may be blocking automated access");
 
   return docs;
 }

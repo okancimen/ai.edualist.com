@@ -109,7 +109,7 @@ export default function ChatPage() {
       const limitMessage = res.status === 413 || res.status === 429 ? await res.text() : "";
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: limitMessage || "Bir hata oluştu, lütfen tekrar dene." },
+        { role: "assistant", content: limitMessage || "Something went wrong. Please try again. / Bir hata oluştu, lütfen tekrar deneyin." },
       ]);
       setStreaming(false);
       return;
@@ -193,7 +193,7 @@ export default function ChatPage() {
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
         <div className="flex items-center gap-2">
           <span className="text-lg font-semibold text-gray-900">Ela by Edualist</span>
-          <span className="text-sm text-gray-400 hidden sm:inline">Yurt dışı eğitim danışmanın</span>
+          <span className="text-sm text-gray-400 hidden sm:inline">Your international school advisor</span>
         </div>
         <a
           href="https://wa.me/971502709379"
@@ -215,8 +215,7 @@ export default function ChatPage() {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            <p>Merhaba! Ben Ela, Edualist&apos;in yapay zekâ asistanıyım. Türkçe veya İngilizce yazabilirsiniz. Başlamak için adınızı öğrenebilir miyim?</p>
-            <p className="mt-2">Hello! I&apos;m Ela, Edualist&apos;s AI assistant. You can write in Turkish or English. May I have your name to start?</p>
+            Hello! I&apos;m Ela, Edualist&apos;s AI assistant. I can chat in English, Turkish, Arabic, French, German and Russian. Other languages are also possible, so just write in the one you prefer. May I have your name to start?
           </AssistantBubble>
 
           {!userName && (
@@ -240,7 +239,7 @@ export default function ChatPage() {
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Adın *"
+                  placeholder="Your name *"
                   maxLength={100}
                   autoFocus
                   className="w-36 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
@@ -249,7 +248,7 @@ export default function ChatPage() {
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="E-posta (isteğe bağlı)"
+                  placeholder="Email (optional)"
                   className="flex-1 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
                 />
                 <button
@@ -257,7 +256,7 @@ export default function ChatPage() {
                   disabled={!nameInput.trim()}
                   className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Devam
+                  Continue
                 </button>
               </div>
             </form>
@@ -327,7 +326,7 @@ export default function ChatPage() {
             onChange={onChangeTextarea}
             onKeyDown={onKeyDown}
             disabled={streaming || !chatStarted}
-            placeholder="Sorunuzu yazın..."
+            placeholder="Type your question..."
             className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 leading-relaxed outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 max-h-40 bg-white disabled:opacity-50"
           />
           <button
@@ -335,7 +334,7 @@ export default function ChatPage() {
             disabled={!input.trim() || streaming || !chatStarted}
             className="rounded-xl bg-[#4241db] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Gönder
+            Send
           </button>
         </form>
         <p className="max-w-2xl mx-auto mt-2 text-xs text-gray-400 text-center">
