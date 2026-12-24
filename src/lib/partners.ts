@@ -13,7 +13,7 @@ export type Partner = {
   email: string;
   /** Edua messages allowed per day across all of this agency's clients. */
   dailyMessages: number;
-  /** Set for a preview made for a publisher that has not signed up. The page and Edua then say it is a demo for its readers. */
+  /** Set for a preview made for a publisher that has not signed up. Edua speaks to its readers, never claims a partnership, and summaries go to Edualist. */
   readerDemo?: boolean;
   agents: Record<string, Agent>;
 };

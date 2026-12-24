@@ -11,7 +11,7 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const partner = getPartner((await params).partner);
   return {
-    title: partner ? `Edua by Edualist, ${partner.readerDemo ? "demo for" : "with"} ${partner.name}` : undefined,
+    title: partner && (partner.readerDemo ? `Edua by ${partner.name}` : `Edua by Edualist, with ${partner.name}`),
     robots: { index: false, follow: false },
   };
 }

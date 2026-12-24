@@ -214,8 +214,10 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
           {partner?.logo && <Image src={partner.logo} alt="" width={36} height={36} unoptimized />}
           {partner ? (
             <div className="leading-tight">
-              <p className="text-lg font-semibold text-gray-900">Edua by Edualist</p>
-              <p className="text-sm text-gray-500">{partner.readerDemo ? "demo for" : "with"} {partner.name}</p>
+              <p className="text-lg font-semibold text-gray-900">
+                Edua by {partner.readerDemo ? partner.name : "Edualist"}
+              </p>
+              {!partner.readerDemo && <p className="text-sm text-gray-500">with {partner.name}</p>}
             </div>
           ) : (
             <>
@@ -250,7 +252,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
           {partner && !userName && (
             <p className="pl-1 text-xs text-gray-500">
               {partner.readerDemo
-                ? `This is a demo run by Edualist. Please use made-up details. Summaries go to Edualist, not to ${partner.name}.`
+                ? `Edualist runs this chat. If you share a summary, it goes to Edualist, not to ${partner.name}.`
                 : `Edualist runs this chat. ${partner.name} sees only what you choose to share.`}
             </p>
           )}

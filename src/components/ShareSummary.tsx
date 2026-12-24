@@ -41,6 +41,7 @@ async function post(path: string, body: unknown): Promise<{ summary?: string; er
 }
 
 export function ShareSummary({ partner, sessionId, messages, userName, userEmail, busy }: Props) {
+  const receiver = partner.readerDemo ? "Edualist" : partner.name;
   const [step, setStep] = useState<"closed" | "review" | "sent">("closed");
   const [summary, setSummary] = useState("");
   const [contact, setContact] = useState(userEmail);
@@ -88,7 +89,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
   if (step === "sent") {
     return (
       <p role="status" className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        Your summary has been sent to {partner.name}. You may resume your conversation.
+        Your summary has been sent to {receiver}. You may resume your conversation.
       </p>
     );
   }
@@ -108,7 +109,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
           disabled={busy || working}
           className="rounded-xl border border-[#4241db] bg-white px-4 py-2 text-sm font-medium text-[#4241db] hover:bg-[#4241db]/10 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {working ? "Preparing your summary..." : "Share summary with my agent"}
+          {working ? "Preparing your summary..." : partner.readerDemo ? "Share summary with Edualist" : "Share summary with my agent"}
         </button>
         <p className="text-xs text-gray-500">You can review and edit it before anything is sent.</p>
         {errorMessage}
@@ -118,7 +119,7 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
 
   return (
     <form ref={formRef} onSubmit={share} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-900">Review your summary for {partner.name}</h2>
+      <h2 className="text-sm font-semibold text-gray-900">Review your summary for {receiver}</h2>
       <label className="flex flex-col gap-1 text-xs text-gray-600">
         Summary (edit or delete anything you like)
         <textarea
@@ -150,7 +151,9 @@ export function ShareSummary({ partner, sessionId, messages, userName, userEmail
           className="mt-1"
         />
         <span>
-          I agree that Edualist sends this summary, my name ({userName}) and my contact details to {partner.name}.
+          {partner.readerDemo
+            ? `I agree to send this summary, my name (${userName}) and my contact details to Edualist.`
+            : `I agree that Edualist sends this summary, my name (${userName}) and my contact details to ${partner.name}.`}
         </span>
       </label>
       {errorMessage}

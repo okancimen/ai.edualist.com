@@ -2,7 +2,7 @@
 export function greeting(partner?: { name: string; readerDemo?: boolean }): string {
   let intro = "Hello! I'm Edua, AI assistant of Edualist.";
   if (partner?.readerDemo) {
-    intro += ` This is a demo for ${partner.name}, showing how I could help its readers choose a school in Dubai.`;
+    intro += ` I can help readers of ${partner.name} choose a school in Dubai.`;
   } else if (partner) {
     intro += ` ${partner.name} offers me to its clients to help with choosing a school in Dubai.`;
   }

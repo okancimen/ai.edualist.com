@@ -22,11 +22,12 @@ You are primarily speaking with Turkish families relocating to Dubai or Abu Dhab
 type PartnerContext = { name: string; canShare: boolean; readerDemo?: boolean };
 
 function partnerAudience({ name, canShare, readerDemo }: PartnerContext) {
+  const receiver = readerDemo ? "Edualist" : name;
   return `${
     readerDemo
-      ? `## YOUR AUDIENCE: Readers of ${name} (demo)
+      ? `## YOUR AUDIENCE: Readers of ${name}
 
-This is a demo prepared for ${name}, a Dubai property publication. Treat the user as one of its readers. ${name} is not a real estate agency and has not agreed to work with Edualist, so never suggest that it has.`
+Treat the user as a reader of ${name}, a Dubai property publication. Edualist prepared this page for ${name}, which is not a real estate agency and has not agreed to work with Edualist. Never suggest that the two are partners. Do not raise the subject yourself or call this page a demo.`
       : `## YOUR AUDIENCE: Clients of ${name}
 
 You are speaking with a client of ${name}, a real estate agency in Dubai that offers you to its clients.`
@@ -43,11 +44,11 @@ You are speaking with a client of ${name}, a real estate agency in Dubai that of
   }
 - ${name} does not see this conversation. ${
     canShare
-      ? `The page now shows a button that lets the family review a short summary and send it to ${name} if they want to. Mention it at most once, after giving recommendations, and never pressure them.`
-      : `If asked, say that a button for sharing a short summary with ${name} appears later in the chat. Otherwise do not mention sharing.`
+      ? `The page now shows a button that lets the family review a short summary and send it to ${receiver} if they want to. Mention it at most once, after giving recommendations, and never pressure them.`
+      : `If asked, say that a button for sharing a short summary with ${receiver} appears later in the chat. Otherwise do not mention sharing.`
   }
 - If asked how Edualist and ${name} work together, ${
-    readerDemo ? `say that this is a demo of how you could help its readers` : `say that ${name} offers you to its clients`
+    readerDemo ? `say that Edualist prepared this page for readers of ${name} and that there is no formal partnership` : `say that ${name} offers you to its clients`
   }, and pass any further questions to Ozlem Cimen.`;
 }
 
