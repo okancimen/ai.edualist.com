@@ -51,6 +51,14 @@ function contains(text: string | null, search: string): boolean {
     .every((word) => words.includes(word));
 }
 
+/** Lets families use short names: "JESS" for Jumeirah English Speaking School. */
+function initials(name: string): string {
+  return normalise(name)
+    .split(" ")
+    .map((word) => word[0] ?? "")
+    .join("");
+}
+
 /** Whether a school offers some kind of support: null means not confirmed or not verified. */
 function offers(support: string | null): boolean | null {
   return support && !/^unverified\b/i.test(support.trim()) ? !/^(none|no|yok|hayır)(?![\p{L}\p{N}])/iu.test(support.trim()) : null;
@@ -112,7 +120,7 @@ export function searchSchools(allSchools: School[], input: unknown) {
     .filter(
       (s) =>
         // Families often add the area or emirate to the name
-        (!name || contains(`${s.name} ${s.area ?? ""} ${s.emirate}`, name)) &&
+        (!name || contains(`${s.name} ${initials(s.name)} ${s.area ?? ""} ${s.emirate}`, name)) &&
         (!area || contains(s.area, area)) &&
         (minRating === null || rank(s.rating) <= minRating)
     )
