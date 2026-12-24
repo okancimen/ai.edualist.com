@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { EDUALIST_KNOWLEDGE } from "@/lib/edualist-knowledge";
 import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES } from "@/lib/chat-limits";
+import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/lib/chat-messages";
 import { retrieveContext } from "@/lib/rag";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -150,12 +151,6 @@ When you want to offer the user a fixed set of choices, end your message with th
 [SEÇENEKLER: Seçenek 1 | Seçenek 2 | Seçenek 3 | Seçenek 4]
 Use at most 4 options. Keep each option short (1-5 words). Only use this when a multiple-choice answer is genuinely more helpful than free text — not for every message.`;
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
-// Ela's own replies are sent back by the browser, so they need a ceiling too.
-const MAX_REPLY_CHARS = 12_000;
-const MAX_TOTAL_CHARS = 150_000;
-
 const WHATSAPP = "[WhatsApp](https://wa.me/971502709379)";
 const LIMIT_MESSAGES = {
   minute:
@@ -173,35 +168,24 @@ function refuse(status: number, message: string) {
   });
 }
 
-function parseMessages(body: unknown): ChatMessage[] | null {
-  const raw = (body as { messages?: unknown } | null)?.messages;
-  if (!Array.isArray(raw)) return null;
-  const messages: ChatMessage[] = [];
-  for (const m of raw as Partial<ChatMessage>[]) {
-    if ((m?.role !== "user" && m?.role !== "assistant") || typeof m.content !== "string") return null;
-    if (m.content.trim()) messages.push({ role: m.role, content: m.content });
-  }
-  return messages.at(-1)?.role === "user" ? messages : null;
-}
-
 export async function POST(req: Request) {
-  const messages = parseMessages(await req.json().catch(() => null));
-  if (!messages) return new Response("Invalid request", { status: 400 });
+  const body = (await req.json().catch(() => null)) as { messages?: unknown } | null;
+  const messages = parseMessages(body?.messages);
+  if (messages?.at(-1)?.role !== "user") return new Response("Invalid request", { status: 400 });
 
   const userMessages = messages.filter((m) => m.role === "user");
   if (userMessages.some((m) => m.content.length > MAX_MESSAGE_CHARS)) {
     return refuse(413, LIMIT_MESSAGES.long);
   }
-  const totalChars = messages.reduce((sum, m) => sum + m.content.length, 0);
   if (
     userMessages.length > MAX_USER_MESSAGES ||
-    totalChars > MAX_TOTAL_CHARS ||
+    totalChars(messages) > MAX_TOTAL_CHARS ||
     messages.some((m) => m.content.length > MAX_REPLY_CHARS)
   ) {
     return refuse(429, LIMIT_MESSAGES.chat);
   }
 
-  const exceeded = await checkRateLimit(req, "chat");
+  const exceeded = await checkRateLimit(req.headers, "chat");
   if (exceeded) {
     return refuse(429, LIMIT_MESSAGES[exceeded as "minute" | "day" | "site"]);
   }

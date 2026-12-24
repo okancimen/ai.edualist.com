@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
     if (!messages?.length) return new Response("ok");
 
-    if (await checkRateLimit(req, "transcript")) {
+    if (await checkRateLimit(req.headers, "transcript")) {
       return new Response("Too many requests", { status: 429 });
     }
 

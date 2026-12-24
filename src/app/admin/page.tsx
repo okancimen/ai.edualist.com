@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { ADMIN_COOKIE, isValidAdminSession } from "@/lib/admin-session";
 import { getSupabase } from "@/lib/supabase";
 import { LoginForm } from "./LoginForm";
 import { logout } from "./actions";
@@ -11,12 +12,9 @@ export default async function AdminPage({
 }) {
   const cookieStore = await cookies();
   const { error } = await searchParams;
-  const authed =
-    !!process.env.ADMIN_PASSWORD &&
-    cookieStore.get("admin_auth")?.value === process.env.ADMIN_PASSWORD;
 
-  if (!authed) {
-    return <LoginForm error={!!error} />;
+  if (!isValidAdminSession(cookieStore.get(ADMIN_COOKIE)?.value)) {
+    return <LoginForm error={error} />;
   }
 
   const { data: leads } = await getSupabase()

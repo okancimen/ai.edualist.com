@@ -17,11 +17,19 @@ const LIMITS = {
     { name: "day", scope: "ip", windowSeconds: DAY, max: 30 },
     { name: "site", scope: "site", windowSeconds: DAY, max: 200 },
   ],
+  // Ela saves the chat after each reply, so these sit just above the chat limits.
+  save: [
+    { name: "minute", scope: "ip", windowSeconds: MINUTE, max: 15 },
+    { name: "day", scope: "ip", windowSeconds: DAY, max: 120 },
+    { name: "site", scope: "site", windowSeconds: DAY, max: 600 },
+  ],
+  // No site-wide limit: it would let a stranger lock the owner out.
+  login: [{ name: "quarter", scope: "ip", windowSeconds: 15 * MINUTE, max: 10 }],
 } satisfies Record<string, Limit[]>;
 
 // Keyed hash, so raw IP addresses are never stored.
-function hashIp(req: Request): string {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+function hashIp(headers: Headers): string {
+  const ip = headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   return createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")
     .update(ip)
     .digest("hex")
@@ -30,12 +38,13 @@ function hashIp(req: Request): string {
 
 /** Returns the name of the exceeded limit, or null if the request is allowed. */
 export async function checkRateLimit(
-  req: Request,
-  action: keyof typeof LIMITS
+  headers: Headers,
+  action: keyof typeof LIMITS,
+  { onFailure = "allow" }: { onFailure?: "allow" | "block" } = {}
 ): Promise<string | null> {
   const limits: Limit[] = LIMITS[action];
   try {
-    const ip = hashIp(req);
+    const ip = hashIp(headers);
     const { data, error } = await getSupabase()
       .rpc("hit_rate_limits", {
         p_keys: limits.map((l) => `${action}:${l.name}:${l.scope === "ip" ? ip : "all"}`),
@@ -50,8 +59,8 @@ export async function checkRateLimit(
     console.warn(`Rate limit reached: ${action}/${exceeded.name}`);
     return exceeded.name;
   } catch (e) {
-    // Keep Ela available if the counter is down; the Anthropic spend limit is the backstop.
-    console.error("Rate limit check failed, allowing request:", e);
-    return null;
+    // By default keep Ela available if the counter is down; the Anthropic spend limit is the backstop.
+    console.error(`Rate limit check failed (${action}, ${onFailure}):`, e);
+    return onFailure === "block" ? "unavailable" : null;
   }
 }
