@@ -40,6 +40,13 @@ export async function GET(req: NextRequest) {
     }
 
     const total = sessions?.length ?? 0;
+
+    // No chats in the period: skip the email.
+    if (total === 0) {
+      console.log("Stats cron: no chats in the last 24 hours, email skipped");
+      return NextResponse.json({ ok: true, total, emailSent: false });
+    }
+
     const withEmail = sessions?.filter((s) => s.user_email).length ?? 0;
     const avgMessages = total
       ? Math.round(
@@ -70,8 +77,6 @@ export async function GET(req: NextRequest) {
   <tr><td>Ortalama mesaj sayısı</td><td><strong>${avgMessages}</strong></td></tr>
 </table>
 
-${total === 0 ? "<p>Son 24 saatte sohbet yapılmadı.</p>" : ""}
-
 ${
   withEmail > 0
     ? `
@@ -96,7 +101,7 @@ ${
       return NextResponse.json({ error: mailError }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, date, total, withEmail });
+    return NextResponse.json({ ok: true, date, total, withEmail, emailSent: true });
   } catch (e) {
     console.error("Stats cron error:", e);
     return NextResponse.json({ error: String(e) }, { status: 500 });
