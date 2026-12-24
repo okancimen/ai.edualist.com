@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Edualist — Yurt Dışı Eğitim Danışmanı",
-  description: "Yurt dışında okumak isteyen öğrenciler için yapay zeka destekli danışmanlık.",
+  title: "Edua by Edualist: AI School Advisor for UAE",
+  description: "Chat with Edua, the AI assistant of Edualist, for help finding the right school in the UAE. Available in English, Turkish and other languages.",
 };
 
 export default function RootLayout({
