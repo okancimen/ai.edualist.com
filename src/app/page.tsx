@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, FormEvent, KeyboardEvent } from "react";
 import { MarkdownMessage } from "@/components/MarkdownMessage";
+import { MAX_MESSAGE_CHARS } from "@/lib/chat-limits";
 
 type Message = {
   role: "user" | "assistant";
@@ -104,9 +105,11 @@ export default function ChatPage() {
     });
 
     if (!res.ok || !res.body) {
+      // 413 and 429 carry a message written for the visitor
+      const limitMessage = res.status === 413 || res.status === 429 ? await res.text() : "";
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Bir hata oluştu, lütfen tekrar dene." },
+        { role: "assistant", content: limitMessage || "Bir hata oluştu, lütfen tekrar dene." },
       ]);
       setStreaming(false);
       return;
@@ -238,6 +241,7 @@ export default function ChatPage() {
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Adın *"
+                  maxLength={100}
                   autoFocus
                   className="w-36 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
                 />
@@ -318,6 +322,7 @@ export default function ChatPage() {
           <textarea
             ref={textareaRef}
             rows={1}
+            maxLength={MAX_MESSAGE_CHARS}
             value={input}
             onChange={onChangeTextarea}
             onKeyDown={onKeyDown}

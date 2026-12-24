@@ -1,15 +1,29 @@
 import { after } from "next/server";
 import { Resend } from "resend";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
+}
+
+const MAX_BODY_CHARS = 300_000;
+
+function escapeHtml(text: string) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 type Message = { role: "user" | "assistant"; content: string };
 
 export async function POST(req: Request) {
   try {
-    const { messages, userName, userEmail } = (await req.json()) as {
+    const body = await req.text();
+    if (body.length > MAX_BODY_CHARS) return new Response("Too large", { status: 413 });
+
+    const { messages, userName, userEmail } = JSON.parse(body) as {
       messages: Message[];
       answers?: string[];
       userName?: string;
@@ -17,6 +31,10 @@ export async function POST(req: Request) {
     };
 
     if (!messages?.length) return new Response("ok");
+
+    if (await checkRateLimit(req, "transcript")) {
+      return new Response("Too many requests", { status: 429 });
+    }
 
     const transcript = messages
       .map((m) =>
@@ -31,10 +49,10 @@ export async function POST(req: Request) {
     const html = `
 <h2>Ela by Edualist — Sohbet Özeti</h2>
 <p><strong>Tarih:</strong> ${date}</p>
-${userName ? `<p><strong>Ad:</strong> ${userName}</p>` : ""}
-${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${userEmail}">${userEmail}</a></p>` : ""}
+${userName ? `<p><strong>Ad:</strong> ${escapeHtml(userName)}</p>` : ""}
+${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
 <hr/>
-<pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${transcript}</pre>
+<pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${escapeHtml(transcript)}</pre>
     `.trim();
 
     // Respond immediately so sendBeacon is never blocked by Resend latency;
