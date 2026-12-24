@@ -1,6 +1,6 @@
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// Ela's own replies are sent back by the browser, so they need a ceiling too.
+// Edua's own replies are sent back by the browser, so they need a ceiling too.
 export const MAX_REPLY_CHARS = 12_000;
 export const MAX_TOTAL_CHARS = 150_000;
 

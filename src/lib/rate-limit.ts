@@ -17,7 +17,7 @@ const LIMITS = {
     { name: "day", scope: "ip", windowSeconds: DAY, max: 30 },
     { name: "site", scope: "site", windowSeconds: DAY, max: 200 },
   ],
-  // Ela saves the chat after each reply, so these sit just above the chat limits.
+  // Edua saves the chat after each reply, so these sit just above the chat limits.
   save: [
     { name: "minute", scope: "ip", windowSeconds: MINUTE, max: 15 },
     { name: "day", scope: "ip", windowSeconds: DAY, max: 120 },
@@ -59,7 +59,7 @@ export async function checkRateLimit(
     console.warn(`Rate limit reached: ${action}/${exceeded.name}`);
     return exceeded.name;
   } catch (e) {
-    // By default keep Ela available if the counter is down; the Anthropic spend limit is the backstop.
+    // By default keep Edua available if the counter is down; the Anthropic spend limit is the backstop.
     console.error(`Rate limit check failed (${action}, ${onFailure}):`, e);
     return onFailure === "block" ? "unavailable" : null;
   }

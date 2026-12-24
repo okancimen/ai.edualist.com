@@ -40,14 +40,14 @@ export async function POST(req: Request) {
       .map((m) =>
         m.role === "user"
           ? `👤 Kullanıcı:\n${m.content}`
-          : `🤖 Ela:\n${m.content}`
+          : `🤖 Edua:\n${m.content}`
       )
       .join("\n\n---\n\n");
 
     const date = new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
 
     const html = `
-<h2>Ela by Edualist — Sohbet Özeti</h2>
+<h2>Edua by Edualist — Sohbet Özeti</h2>
 <p><strong>Tarih:</strong> ${date}</p>
 ${userName ? `<p><strong>Ad:</strong> ${escapeHtml(userName)}</p>` : ""}
 ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
@@ -62,7 +62,7 @@ ${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEma
         const { error } = await getResend().emails.send({
           from: "Edubot <noreply@edubot.com.tr>",
           to: "ceo@edualist.com",
-          subject: `Ela — Sohbet Logu — ${date}`,
+          subject: `Edua — Sohbet Logu — ${date}`,
           html,
         });
         if (error) console.error("Transcript email failed:", error);

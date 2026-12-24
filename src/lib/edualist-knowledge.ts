@@ -1,4 +1,4 @@
-// Facts about Edualist's own services, included in Ela's system prompt.
+// Facts about Edualist's own services, included in Edua's system prompt.
 // Last updated: 24 December 2026. Update this file whenever prices or packages change.
 export const EDUALIST_KNOWLEDGE = `## EDUALIST FACTS (Türkçe)
 

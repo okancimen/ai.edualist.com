@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
     const period = `${formatDubai(since, DATE_TIME)} – ${formatDubai(until, DATE_TIME)} (Dubai saati)`;
 
     const html = `
-<h2>Ela by Edualist — Günlük İstatistik Raporu</h2>
+<h2>Edua by Edualist — Günlük İstatistik Raporu</h2>
 <p><strong>Dönem:</strong> ${period}</p>
 <hr/>
 <h3>Genel</h3>
@@ -91,9 +91,9 @@ ${
     `.trim();
 
     const { error: mailError } = await getResend().emails.send({
-      from: "Ela <noreply@edubot.com.tr>",
+      from: "Edua <noreply@edubot.com.tr>",
       to: "ceo@edualist.com",
-      subject: `Ela Günlük Rapor — ${date}`,
+      subject: `Edua Günlük Rapor — ${date}`,
       html,
     });
 

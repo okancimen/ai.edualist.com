@@ -6,7 +6,7 @@ export function LoginForm({ error }: { error?: string }) {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-8 w-full max-w-sm">
-        <h1 className="text-lg font-semibold text-gray-900 mb-6">Ela Admin</h1>
+        <h1 className="text-lg font-semibold text-gray-900 mb-6">Edua Admin</h1>
         <form action={login} className="flex flex-col gap-3">
           <input
             type="password"

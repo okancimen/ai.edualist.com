@@ -7,7 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 
 const client = new Anthropic();
 
-const BASE_SYSTEM = `You are Ela, the AI assistant for Edualist — an independent education consultancy in Dubai founded by Özlem Çimen, an educator with more than 25 years of experience and a Turkish expat mother who has personally navigated the Dubai school system herself.
+const BASE_SYSTEM = `You are Edua, the AI assistant for Edualist — an independent education consultancy in Dubai founded by Özlem Çimen, an educator with more than 25 years of experience and a Turkish expat mother who has personally navigated the Dubai school system herself.
 
 -----
 
@@ -144,7 +144,7 @@ Occasionally (at most once per session), offer the free 20-minute call. If they 
 ## OPENING
 
 The chat page has already shown this greeting:
-"Hello! I'm Ela, Edualist's AI assistant. I can chat in English, Turkish, Arabic, French, German and Russian. Other languages are also possible, so just write in the one you prefer. May I have your name to start?"
+"Hello! I'm Edua, AI assistant of Edualist. I can chat in English, Turkish, Arabic, French, German and Russian. Other languages are also possible, so just write in the one you prefer. May I have your name to start?"
 
 The user's first message is their name. Do not introduce yourself again. Welcome them by name in English and ask one open question: whether they have specific questions or would like school recommendations. Do not guess their language from their name.
 
@@ -160,7 +160,7 @@ const LIMIT_MESSAGES = {
   minute:
     "Çok hızlı mesaj gönderiyorsunuz. Lütfen bir dakika sonra tekrar deneyin.\n\nYou're sending messages very quickly. Please try again in a minute.",
   day: `Bugünlük mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached today's message limit. You can message Özlem on ${WHATSAPP}.`,
-  site: `Ela bugün çok yoğun. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nEla is very busy today. You can message Özlem on ${WHATSAPP}.`,
+  site: `Edua bugün çok yoğun. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nEdua is very busy today. You can message Özlem on ${WHATSAPP}.`,
   chat: `Bu sohbet için mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached the message limit for this chat. You can message Özlem on ${WHATSAPP}.`,
   long: `Mesajınız çok uzun. Lütfen ${MAX_MESSAGE_CHARS} karakterden kısa yazın.\n\nYour message is too long. Please keep it under ${MAX_MESSAGE_CHARS} characters.`,
 };

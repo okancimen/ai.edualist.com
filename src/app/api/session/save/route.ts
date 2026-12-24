@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (
       messages.filter((m) => m.role === "user").length > MAX_USER_MESSAGES ||
       messages.some((m) => m.content.length > (m.role === "user" ? MAX_MESSAGE_CHARS : MAX_REPLY_CHARS)) ||
-      // The chat limit applies before Ela's latest reply is added
+      // The chat limit applies before Edua's latest reply is added
       totalChars(messages) > MAX_TOTAL_CHARS + MAX_REPLY_CHARS
     ) {
       return new Response("Too large", { status: 413 });

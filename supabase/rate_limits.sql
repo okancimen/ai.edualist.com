@@ -1,4 +1,4 @@
--- Usage limits for Ela. Run once in the Supabase SQL editor (safe to re-run).
+-- Usage limits for Edua. Run once in the Supabase SQL editor (safe to re-run).
 create table if not exists public.rate_limits (
   key text not null,
   window_start timestamptz not null,

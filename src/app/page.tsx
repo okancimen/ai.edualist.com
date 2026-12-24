@@ -192,7 +192,7 @@ export default function ChatPage() {
     <div className="flex flex-col h-screen bg-gray-50">
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-semibold text-gray-900">Ela by Edualist</span>
+          <span className="text-lg font-semibold text-gray-900">Edua by Edualist</span>
           <span className="text-sm text-gray-400 hidden sm:inline">Your international school advisor</span>
         </div>
         <a
@@ -215,7 +215,7 @@ export default function ChatPage() {
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Greeting + name step */}
           <AssistantBubble>
-            Hello! I&apos;m Ela, Edualist&apos;s AI assistant. I can chat in English, Turkish, Arabic, French, German and Russian. Other languages are also possible, so just write in the one you prefer. May I have your name to start?
+            Hello! I&apos;m Edua, AI assistant of Edualist. I can chat in English, Turkish, Arabic, French, German and Russian. Other languages are also possible, so just write in the one you prefer. May I have your name to start?
           </AssistantBubble>
 
           {!userName && (
