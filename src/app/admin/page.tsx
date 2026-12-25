@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isValidAdminSession } from "@/lib/admin-session";
 import { listAgencies } from "@/lib/partners";
 import { getSupabase } from "@/lib/supabase";
 import { LoginForm } from "./LoginForm";
-import { logout } from "./actions";
+import { AdminShell } from "./AdminShell";
+import { CARD, HEAD_ROW, ROW, TH } from "./ui";
 import { LeadsTable } from "./LeadsTable";
 
 export default async function AdminPage({
@@ -61,30 +61,10 @@ export default async function AdminPage({
   const rows = (leads ?? []) as Parameters<typeof LeadsTable>[0]["rows"];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
-        <span className="text-lg font-semibold text-gray-900">Edua Admin</span>
-        <div className="flex items-center gap-5">
-          <Link href="/admin/agencies" className="text-sm text-gray-500 hover:text-gray-800">
-            Agencies
-          </Link>
-          <Link href="/admin/schools" className="text-sm text-gray-500 hover:text-gray-800">
-            Schools
-          </Link>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-sm text-gray-500 hover:text-gray-800"
-            >
-              Log out
-            </button>
-          </form>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-6 py-8 flex flex-col gap-8">
+    <AdminShell page="Chats" description="How families use Edua, and who left their email.">
+      <div className="flex flex-col gap-10">
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label="Total chats" value={totalSessions ?? 0} />
           <StatCard label="Gave an email" value={rows.length} />
           <StatCard
@@ -100,21 +80,21 @@ export default async function AdminPage({
         {/* Agencies */}
         {agencies.size > 0 && (
           <div>
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Agencies</h2>
-            <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm">
+            <h2 className="mb-3 text-base font-semibold tracking-tight text-slate-900">Agencies</h2>
+            <div className={`${CARD} overflow-x-auto`}>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-                    <th className="px-4 py-3 font-medium">Agency</th>
-                    <th className="px-4 py-3 font-medium">Agent</th>
-                    <th className="px-4 py-3 font-medium text-right">Chats</th>
-                    <th className="px-4 py-3 font-medium text-right">Summaries shared</th>
+                  <tr className={HEAD_ROW}>
+                    <th className={TH}>Agency</th>
+                    <th className={TH}>Agent</th>
+                    <th className={`${TH} text-right`}>Chats</th>
+                    <th className={`${TH} text-right`}>Summaries shared</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[...agencies].map(([key, a]) => (
-                    <tr key={key} className="border-b border-gray-50 last:border-0 text-gray-700">
-                      <td className="px-4 py-3">{a.agency}</td>
+                    <tr key={key} className={ROW}>
+                      <td className="px-4 py-3 font-medium text-slate-900">{a.agency}</td>
                       <td className="px-4 py-3">{a.agent}</td>
                       <td className="px-4 py-3 text-right">{a.chats}</td>
                       <td className="px-4 py-3 text-right">{a.shared}</td>
@@ -128,17 +108,17 @@ export default async function AdminPage({
 
         {/* Leads table */}
         <div>
-          <h2 className="text-sm font-semibold text-gray-700 mb-3">
+          <h2 className="mb-3 text-base font-semibold tracking-tight text-slate-900">
             Leads: visitors who gave an email
           </h2>
           {rows.length === 0 ? (
-            <p className="text-sm text-gray-400">No leads yet.</p>
+            <p className={`${CARD} px-4 py-10 text-center text-sm text-slate-500`}>No leads yet.</p>
           ) : (
             <LeadsTable rows={rows} />
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </AdminShell>
   );
 }
 
@@ -150,9 +130,9 @@ function StatCard({
   value: number | string;
 }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl px-5 py-4 shadow-sm">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-2xl font-semibold text-gray-900">{value}</p>
+    <div className={`${CARD} px-5 py-5`}>
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-slate-900">{value}</p>
     </div>
   );
 }

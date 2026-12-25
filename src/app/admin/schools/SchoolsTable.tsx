@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { AUTHORITIES, CURRICULA, EMIRATES, type Emirate, RATINGS, type School } from "@/lib/school-types";
+import { Badge, CARD, Field, FIELD, FormPanel, HEAD_ROW, PRIMARY, ROW, TH, type Tone } from "../ui";
 import { saveSchool } from "./actions";
 
 const RATING_LABELS: Record<string, string> = {
@@ -14,17 +15,14 @@ const RATING_LABELS: Record<string, string> = {
   "not-inspected-yet": "Not inspected yet",
 };
 
-const FIELD =
-  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20";
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-xs text-gray-600">
-      {label}
-      {children}
-    </label>
-  );
-}
+const RATING_TONES: Record<string, Tone> = {
+  outstanding: "green",
+  "very-good": "green",
+  good: "blue",
+  acceptable: "amber",
+  weak: "red",
+  "very-weak": "red",
+};
 
 export function SchoolsTable({ schools }: { schools: School[] }) {
   const [search, setSearch] = useState("");
@@ -75,47 +73,53 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
           <option value="checked">Approved</option>
           <option value="unchecked">Awaiting approval</option>
         </select>
-        <p className="text-sm text-gray-500 sm:ml-auto">
+        <p className="text-sm text-slate-500 sm:ml-auto">
           {checked} / {schools.length} approved
         </p>
         <button
           onClick={() => setEditing("new")}
-          className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8]"
+          className={PRIMARY}
         >
           Add school
         </button>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm">
+      <div className={`${CARD} overflow-x-auto`}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="px-4 py-3 font-medium">School</th>
-              <th className="px-4 py-3 font-medium">Emirate / Area</th>
-              <th className="px-4 py-3 font-medium">Rating</th>
-              <th className="px-4 py-3 font-medium">Curriculum</th>
-              <th className="px-4 py-3 font-medium">Fees</th>
-              <th className="px-4 py-3 font-medium">Approved</th>
+            <tr className={HEAD_ROW}>
+              <th className={TH}>School</th>
+              <th className={TH}>Emirate / Area</th>
+              <th className={TH}>Rating</th>
+              <th className={TH}>Curriculum</th>
+              <th className={TH}>Fees</th>
+              <th className={TH}>Approved</th>
             </tr>
           </thead>
           <tbody>
             {visible.map((s) => (
-              <tr key={s.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50 text-gray-600">
+              <tr key={s.id} className={ROW}>
                 <td className="px-4 py-3">
                   <button
                     onClick={() => setEditing(s)}
-                    className="text-left font-medium text-[#4241db] hover:underline"
+                    className="text-left font-medium text-slate-900 hover:text-brand"
                   >
                     {s.name}
                   </button>
                 </td>
                 <td className="px-4 py-3">
                   {s.emirate}
-                  {s.area && <span className="text-gray-400"> / {s.area}</span>}
+                  {s.area && <span className="block text-xs text-slate-500">{s.area}</span>}
                 </td>
                 <td className="px-4 py-3">
-                  {s.rating ? `${AUTHORITIES[s.emirate]}: ${RATING_LABELS[s.rating]}` : "—"}
-                  {s.rating_year && <span className="text-gray-400"> ({s.rating_year})</span>}
+                  {s.rating ? (
+                    <Badge tone={RATING_TONES[s.rating] ?? "gray"}>
+                      {AUTHORITIES[s.emirate]}: {RATING_LABELS[s.rating]}
+                    </Badge>
+                  ) : (
+                    "—"
+                  )}
+                  {s.rating_year && <span className="ml-1.5 text-xs whitespace-nowrap text-slate-500">{s.rating_year}</span>}
                 </td>
                 <td className="px-4 py-3">{s.curricula.join(", ") || "—"}</td>
                 <td className="px-4 py-3">{s.fees.length ? "Yes" : "—"}</td>
@@ -124,7 +128,7 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
             ))}
           </tbody>
         </table>
-        {!visible.length && <p className="px-4 py-6 text-center text-sm text-gray-400">No schools found.</p>}
+        {!visible.length && <p className="px-4 py-6 text-center text-sm text-slate-500">No schools found.</p>}
       </div>
 
       {editing && <SchoolForm school={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
@@ -153,16 +157,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={school?.name ?? "New school"}
-        onSubmit={submit}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
-      >
-        <h2 className="border-b border-gray-100 px-6 py-4 font-semibold text-gray-900">{school?.name ?? "New school"}</h2>
-        <div className="grid gap-4 overflow-y-auto px-6 py-4 sm:grid-cols-2">
+    <FormPanel title={school?.name ?? "New school"} saving={saving} error={error} onSubmit={submit} onClose={onClose}>
           <Field label="School name *">
             <input name="name" required maxLength={200} defaultValue={school?.name} className={FIELD} />
           </Field>
@@ -197,10 +192,10 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
             <input name="rating_year" maxLength={20} defaultValue={school?.rating_year ?? ""} className={FIELD} />
           </Field>
           <fieldset className="sm:col-span-2">
-            <legend className="mb-1 text-xs text-gray-600">Curriculum</legend>
+            <legend className="mb-1.5 text-sm font-medium text-slate-700">Curriculum</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {CURRICULA.map((c) => (
-                <label key={c} className="flex items-center gap-1.5 text-sm text-gray-700">
+                <label key={c} className="flex items-center gap-1.5 text-sm text-slate-700">
                   <input type="checkbox" name="curricula" value={c} defaultChecked={school?.curricula.includes(c)} />
                   {c}
                 </label>
@@ -290,30 +285,6 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               </select>
             </Field>
           </div>
-        </div>
-        <div className="flex items-center gap-3 border-t border-gray-100 px-6 py-4">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40"
-          >
-            {saving ? "Saving..." : "Save"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-xl px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
-          >
-            Cancel
-          </button>
-          {error && (
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
-        </div>
-      </form>
-    </div>
+    </FormPanel>
   );
 }

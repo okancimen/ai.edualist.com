@@ -12,6 +12,7 @@ import {
   MAX_SLUG_CHARS,
   slugify,
 } from "@/lib/agency-types";
+import { Badge, CARD, Field, FIELD, FormPanel, HEAD_ROW, Initial, PRIMARY, ROW, TH } from "../ui";
 import { saveAgency } from "./actions";
 
 const SITE = "https://ai.edualist.com/p/";
@@ -21,18 +22,6 @@ const KIND_LABELS = {
   relocation: "Relocation company",
   publication: "Property publication",
 } satisfies Record<(typeof AGENCY_KINDS)[number], string>;
-
-const FIELD =
-  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20";
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-xs text-gray-600">
-      {label}
-      {children}
-    </label>
-  );
-}
 
 function CopyLink({ url, label }: { url: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -49,7 +38,7 @@ function CopyLink({ url, label }: { url: string; label: string }) {
           // The address is in the title and behind the open link
         }
       }}
-      className="rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
+      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
     >
       {copied ? "Copied" : label}
     </button>
@@ -70,38 +59,43 @@ export function AgenciesTable({
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-gray-500">{agencies.length} {agencies.length === 1 ? "agency" : "agencies"}</p>
+        <p className="text-sm text-slate-500">{agencies.length} {agencies.length === 1 ? "agency" : "agencies"}</p>
         <button
           onClick={() => setEditing("new")}
-          className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8]"
+          className={PRIMARY}
         >
           Add agency
         </button>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm">
+      <div className={`${CARD} overflow-x-auto`}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="px-4 py-3 font-medium">Agency</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Trial ends</th>
-              <th className="px-4 py-3 font-medium">Daily messages</th>
-              <th className="px-4 py-3 font-medium">Links</th>
+            <tr className={HEAD_ROW}>
+              <th className={TH}>Agency</th>
+              <th className={TH}>Status</th>
+              <th className={TH}>Trial ends</th>
+              <th className={TH}>Daily messages</th>
+              <th className={TH}>Links</th>
             </tr>
           </thead>
           <tbody>
             {agencies.map((a) => (
-              <tr key={a.slug} className="border-b border-gray-50 last:border-0 text-gray-600">
+              <tr key={a.slug} className={ROW}>
                 <td className="px-4 py-3">
-                  <button
-                    onClick={() => setEditing(a)}
-                    className="text-left font-medium text-[#4241db] hover:underline"
-                  >
-                    {a.name}
+                  <button onClick={() => setEditing(a)} className="group flex items-center gap-3 text-left">
+                    <Initial name={a.name} />
+                    <span className="whitespace-nowrap">
+                      <span className="block font-medium text-slate-900 group-hover:text-brand">{a.name}</span>
+                      <span className="block text-xs text-slate-500">/p/{a.slug}</span>
+                    </span>
                   </button>
                 </td>
-                <td className="px-4 py-3">{!a.active ? "Paused" : a.signed ? "Signed" : "Preview"}</td>
+                <td className="px-4 py-3">
+                  <Badge tone={!a.active ? "gray" : a.signed ? "green" : "blue"}>
+                    {!a.active ? "Paused" : a.signed ? "Signed" : "Preview"}
+                  </Badge>
+                </td>
                 <td className={`px-4 py-3 whitespace-nowrap ${a.trial_ends && a.trial_ends < today ? "text-red-600" : ""}`}>
                   {a.trial_ends ?? "—"}
                   {a.trial_ends && a.trial_ends < today && " (ended)"}
@@ -109,12 +103,12 @@ export function AgenciesTable({
                 <td className="px-4 py-3">{a.daily_messages}</td>
                 <td className="px-4 py-3">
                   {a.active ? (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex min-w-60 flex-wrap items-center gap-2">
                       <a
                         href={`/p/${a.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-[#4241db] hover:underline"
+                        className="rounded-md px-2 py-1 text-xs font-medium text-brand hover:bg-brand/10"
                       >
                         Open
                       </a>
@@ -132,7 +126,7 @@ export function AgenciesTable({
             ))}
           </tbody>
         </table>
-        {!agencies.length && <p className="px-4 py-6 text-center text-sm text-gray-400">No agencies yet.</p>}
+        {!agencies.length && <p className="px-4 py-6 text-center text-sm text-slate-400">No agencies yet.</p>}
       </div>
 
       {editing && (
@@ -218,18 +212,7 @@ function AgencyForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={agency?.name ?? "New agency"}
-        onSubmit={submit}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
-      >
-        <h2 className="border-b border-gray-100 px-6 py-4 font-semibold text-gray-900">
-          {agency?.name ?? "New agency"}
-        </h2>
-        <div className="grid gap-4 overflow-y-auto px-6 py-4 sm:grid-cols-2">
+    <FormPanel title={agency?.name ?? "New agency"} saving={saving} error={error} onSubmit={submit} onClose={onClose}>
           <Field label="Agency name *">
             <input
               name="name"
@@ -250,16 +233,16 @@ function AgencyForm({
               value={slug}
               onChange={(e) => setTypedSlug(e.target.value)}
               disabled={!!agency}
-              className={`${FIELD} disabled:bg-gray-100`}
+              className={`${FIELD} disabled:bg-slate-100`}
             />
           </Field>
-          <p className="-mt-2 break-all text-xs text-gray-500 sm:col-span-2">
+          <p className="-mt-3 break-all text-xs text-slate-500 sm:col-span-2">
             {SITE}
             {slug}
           </p>
 
           <Field label="Logo (PNG or JPG)">
-            <input type="file" accept="image/*" onChange={chooseLogo} className="text-sm text-gray-700" />
+            <input type="file" accept="image/*" onChange={chooseLogo} className="text-sm text-slate-500 file:mr-3 file:rounded-lg file:border file:border-solid file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50" />
           </Field>
           <Field label="Brand colour">
             <input
@@ -267,30 +250,30 @@ function AgencyForm({
               name="color"
               value={color}
               onChange={(e) => setColor(e.target.value)}
-              className="h-9 w-20 rounded-lg border border-gray-300 bg-white p-1"
+              className="h-9 w-20 rounded-lg border border-slate-300 bg-white p-1"
             />
           </Field>
           <input type="hidden" name="logo" value={logo} />
 
           <div className="sm:col-span-2" style={brandStyle(color)}>
-            <p className="mb-1 text-xs text-gray-600">How the page will look</p>
-            <div className="overflow-hidden rounded-xl border border-gray-200">
-              <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
+            <p className="mb-1.5 text-sm font-medium text-slate-700">How the page will look</p>
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
                 {logo && (
                   <Image src={logo} alt="" width={36} height={36} unoptimized className="h-9 w-auto max-w-32 object-contain" />
                 )}
-                <span className="font-semibold text-gray-900">Edua by {name || "…"}</span>
+                <span className="font-semibold text-slate-900">Edua by {name || "…"}</span>
                 {logo && (
                   <button
                     type="button"
                     onClick={() => setLogo("")}
-                    className="ml-auto text-xs text-gray-500 hover:text-gray-800"
+                    className="ml-auto text-xs text-slate-500 hover:text-slate-800"
                   >
                     Remove logo
                   </button>
                 )}
               </div>
-              <div className="flex justify-end bg-gray-50 px-4 py-3">
+              <div className="flex justify-end bg-slate-50 px-4 py-3">
                 <span className="rounded-2xl rounded-br-sm bg-brand px-4 py-2 text-sm text-brand-text">
                   Which schools are good for Year 4?
                 </span>
@@ -318,7 +301,7 @@ function AgencyForm({
               ))}
             </select>
           </Field>
-          <p className="-mt-2 text-xs text-gray-500 sm:col-span-2">
+          <p className="-mt-3 text-xs text-slate-500 sm:col-span-2">
             {signed
               ? "Summaries approved by families go to the agency. Edua says that the agency offers her to its clients."
               : "Summaries come only to Edualist. Edua does not claim a partnership."}
@@ -373,30 +356,6 @@ function AgencyForm({
               <option value="no">Paused</option>
             </select>
           </Field>
-        </div>
-        <div className="flex items-center gap-3 border-t border-gray-100 px-6 py-4">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40"
-          >
-            {saving ? "Saving..." : "Save"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-xl px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
-          >
-            Cancel
-          </button>
-          {error && (
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
-        </div>
-      </form>
-    </div>
+    </FormPanel>
   );
 }
