@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isValidAdminSession } from "@/lib/admin-session";
-import { getPartner } from "@/lib/partners";
+import { listAgencies } from "@/lib/partners";
 import { getSupabase } from "@/lib/supabase";
 import { LoginForm } from "./LoginForm";
 import { logout } from "./actions";
@@ -34,9 +34,18 @@ export default async function AdminPage({
     .select("partner, partner_agent, summary_shared_at")
     .not("partner", "is", null);
 
+  const partners = new Map(
+    (
+      await listAgencies().catch((e) => {
+        console.error("Agency list failed:", e);
+        return [];
+      })
+    ).map((a) => [a.slug, a])
+  );
+
   const agencies = new Map<string, { agency: string; agent: string; chats: number; shared: number }>();
   for (const chat of agencyChats ?? []) {
-    const partner = getPartner(chat.partner);
+    const partner = partners.get(chat.partner);
     const key = `${chat.partner}/${chat.partner_agent ?? ""}`;
     const row = agencies.get(key) ?? {
       agency: partner?.name ?? chat.partner,
@@ -56,6 +65,9 @@ export default async function AdminPage({
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
         <span className="text-lg font-semibold text-gray-900">Edua Admin</span>
         <div className="flex items-center gap-5">
+          <Link href="/admin/agencies" className="text-sm text-gray-500 hover:text-gray-800">
+            Acenteler
+          </Link>
           <Link href="/admin/schools" className="text-sm text-gray-500 hover:text-gray-800">
             Okullar
           </Link>

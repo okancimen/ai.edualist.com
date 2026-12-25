@@ -27,7 +27,8 @@ export async function POST(req: Request) {
 
     if (!messages?.length) return new Response("ok");
 
-    const partner = getPartner(partnerSlug);
+    // A failed lookup only loses the agency's name, not the transcript
+    const partner = await getPartner(partnerSlug).catch(() => undefined);
     const agentId = partner && knownAgentId(partner, agent);
 
     if (await checkRateLimit(req.headers, "transcript", { partner })) {

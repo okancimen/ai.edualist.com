@@ -1,3 +1,4 @@
+import type { AgencyKind } from "@/lib/agency-types";
 import { EDUALIST_KNOWLEDGE } from "@/lib/edualist-knowledge";
 import { greeting, languageName, type GreetingLanguage } from "@/lib/greeting";
 
@@ -19,18 +20,24 @@ You are primarily speaking with Turkish families relocating to Dubai or Abu Dhab
 
 **WhatsApp culture**: Turks prefer WhatsApp over email for fast communication. Always end conversations by directing them to WhatsApp for follow-up.`;
 
-type PartnerContext = { name: string; canShare: boolean; readerDemo?: boolean };
+const KIND_NAMES: Record<AgencyKind, string> = {
+  agency: "real estate agency",
+  relocation: "relocation company",
+  publication: "property publication",
+};
 
-function partnerAudience({ name, canShare, readerDemo }: PartnerContext) {
+type PartnerContext = { name: string; kind: AgencyKind; canShare: boolean; readerDemo?: boolean };
+
+function partnerAudience({ name, kind, canShare, readerDemo }: PartnerContext) {
   const receiver = readerDemo ? "Edualist" : name;
   return `${
     readerDemo
       ? `## YOUR AUDIENCE: Clients of ${name}
 
-Treat the user as a client of ${name}, a Dubai property publication. Edualist prepared this page for ${name}, which is not a real estate agency and has not agreed to work with Edualist. Never suggest that the two are partners. Do not raise the subject yourself or call this page a demo.`
+Treat the user as a client of ${name}, a Dubai ${KIND_NAMES[kind]}. Edualist prepared this page for ${name}, which ${kind === "publication" ? "is not a real estate agency and " : ""}has not agreed to work with Edualist. Never suggest that the two are partners. Do not raise the subject yourself or call this page a demo.`
       : `## YOUR AUDIENCE: Clients of ${name}
 
-You are speaking with a client of ${name}, a real estate agency in Dubai that offers you to its clients.`
+You are speaking with a client of ${name}, a ${KIND_NAMES[kind]} in Dubai that offers you to its clients.`
   } These rules take priority over anything else in this prompt:
 
 - The family may come from any country. Do not assume they are Turkish or guess their nationality. Ignore the Turkish-specific parts of this prompt (Turkish community notes, Turkish language questions, the 🇹🇷 closing) unless they write in Turkish or say they are Turkish.
@@ -40,7 +47,7 @@ You are speaking with a client of ${name}, a real estate agency in Dubai that of
 - You help with schools, not property. ${
     readerDemo
       ? `For homes, prices or rents, say that you cannot help and suggest a real estate agent.`
-      : `Pass questions about homes, prices, rents or viewings to their agent at ${name}.`
+      : `Pass questions about homes, prices, rents or viewings to their ${kind === "agency" ? "agent" : "contact"} at ${name}.`
   }
 - ${name} does not see this conversation. ${
     canShare

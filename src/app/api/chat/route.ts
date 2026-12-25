@@ -19,6 +19,7 @@ const LIMIT_MESSAGES = {
   day: `Bugünlük mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached today's message limit. You can message Ozlem on ${WHATSAPP}.`,
   site: `Edua bugün çok yoğun. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nEdua is very busy today. You can message Ozlem on ${WHATSAPP}.`,
   chat: `Bu sohbet için mesaj sınırına ulaştınız. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nYou've reached the message limit for this chat. You can message Ozlem on ${WHATSAPP}.`,
+  closed: `Bu sayfa şu anda kullanılamıyor. Özlem Hanım'a ${WHATSAPP} üzerinden yazabilirsiniz.\n\nThis page is not available at the moment. You can message Ozlem on ${WHATSAPP}.`,
   long: `Mesajınız çok uzun. Lütfen ${MAX_MESSAGE_CHARS} karakterden kısa yazın.\n\nYour message is too long. Please keep it under ${MAX_MESSAGE_CHARS} characters.`,
 };
 
@@ -38,8 +39,8 @@ export async function POST(req: Request) {
   const messages = parseMessages(body?.messages);
   if (messages?.at(-1)?.role !== "user") return new Response("Invalid request", { status: 400 });
 
-  const partner = getPartner(body?.partner);
-  if (body?.partner && !partner) return new Response("Unknown partner", { status: 400 });
+  const partner = await getPartner(body?.partner);
+  if (body?.partner && !partner) return refuse(410, LIMIT_MESSAGES.closed);
 
   const userMessages = messages.filter((m) => m.role === "user");
   if (userMessages.some((m) => m.content.length > MAX_MESSAGE_CHARS)) {
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
   let systemPrompt = buildSystemPrompt(
     partner && {
       name: partner.name,
+      kind: partner.kind,
       readerDemo: partner.readerDemo,
       canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING,
     },

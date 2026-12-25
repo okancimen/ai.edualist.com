@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       return new Response("Too large", { status: 413 });
     }
 
-    const partner = getPartner(body.partner);
+    const partner = await getPartner(body.partner);
     if (body.partner && !partner) return new Response("Unknown partner", { status: 400 });
 
     if (await checkRateLimit(req.headers, "save", { partner })) {

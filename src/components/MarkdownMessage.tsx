@@ -27,7 +27,7 @@ export function MarkdownMessage({ content }: { content: string }) {
         a: ({ href, children }) => (
           <a
             href={href}
-            className="text-[#4241db] underline underline-offset-2 hover:text-[#3736b8]"
+            className="text-brand-ink underline underline-offset-2 hover:text-brand-ink/80"
             target="_blank"
             rel="noopener noreferrer"
           >

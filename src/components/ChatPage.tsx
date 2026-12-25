@@ -8,6 +8,7 @@ import { ShareSummary } from "@/components/ShareSummary";
 import { track } from "@/lib/analytics";
 import { MAX_MESSAGE_CHARS, USER_MESSAGES_BEFORE_SHARING } from "@/lib/chat-limits";
 import { greeting, greetingLanguage, textDirection } from "@/lib/greeting";
+import { brandStyle } from "@/lib/agency-types";
 import type { PublicPartner } from "@/lib/partners";
 import { UI_TEXT } from "@/lib/ui-text";
 
@@ -30,7 +31,7 @@ function AssistantBubble({ children }: { children: React.ReactNode }) {
 function UserBubble({ content }: { content: string }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[80%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed bg-[#4241db] text-white whitespace-pre-wrap">
+      <div className="max-w-[80%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed bg-brand text-brand-text whitespace-pre-wrap">
         {content}
       </div>
     </div>
@@ -126,8 +127,8 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
     });
 
     if (!res.ok || !res.body) {
-      // 413 and 429 carry a message written for the visitor
-      const limitMessage = res.status === 413 || res.status === 429 ? await res.text() : "";
+      // These carry a message written for the visitor
+      const limitMessage = [410, 413, 429].includes(res.status) ? await res.text() : "";
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: limitMessage || "Something went wrong. Please try again. / Bir hata oluştu, lütfen tekrar deneyin." },
@@ -222,17 +223,12 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
   const canShare = messages.filter((m) => m.role === "user").length >= USER_MESSAGES_BEFORE_SHARING;
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div style={brandStyle(partner?.color)} className="flex flex-col h-screen bg-gray-50">
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
         <div className="flex items-center gap-2">
-          {partner?.logo && <Image src={partner.logo} alt="" width={36} height={36} unoptimized />}
+          {partner?.logo && <Image src={partner.logo} alt="" width={36} height={36} unoptimized className="h-9 w-auto max-w-32 object-contain" />}
           {partner ? (
-            <div className="leading-tight">
-              <p className="text-lg font-semibold text-gray-900">
-                Edua by {partner.readerDemo ? partner.name : "Edualist"}
-              </p>
-              {!partner.readerDemo && <p className="text-sm text-gray-500">with {partner.name}</p>}
-            </div>
+            <p className="text-lg font-semibold leading-tight text-gray-900">Edua by {partner.name}</p>
           ) : (
             <>
               <span className="text-lg font-semibold text-gray-900">Edua by Edualist</span>
@@ -299,19 +295,19 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                   placeholder={`${text.name} *`}
                   maxLength={100}
                   autoFocus
-                  className="w-full sm:w-36 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
+                  className="w-full sm:w-36 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 bg-white"
                 />
                 <input
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder={text.email}
-                  className="w-full sm:flex-1 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 bg-white"
+                  className="w-full sm:flex-1 rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 bg-white"
                 />
                 <button
                   type="submit"
                   disabled={!nameInput.trim()}
-                  className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-brand-text hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {text.continue}
                 </button>
@@ -329,7 +325,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                   <div
                     className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === "user"
-                        ? "max-w-[80%] bg-[#4241db] text-white rounded-br-sm whitespace-pre-wrap"
+                        ? "max-w-[80%] bg-brand text-brand-text rounded-br-sm whitespace-pre-wrap"
                         : "w-full bg-white text-gray-800 border border-gray-200 rounded-bl-sm shadow-sm"
                     }`}
                   >
@@ -353,7 +349,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
                       <button
                         key={opt}
                         onClick={() => sendText(opt)}
-                        className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:border-[#4241db] hover:text-[#4241db] hover:bg-[#4241db]/10 transition-colors"
+                        className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:border-brand hover:text-brand-ink hover:bg-brand/10 transition-colors"
                       >
                         {opt}
                       </button>
@@ -397,12 +393,12 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
             onKeyDown={onKeyDown}
             disabled={streaming || !chatStarted}
             placeholder={text.question}
-            className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 leading-relaxed outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20 max-h-40 bg-white disabled:opacity-50"
+            className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 leading-relaxed outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 max-h-40 bg-white disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={!input.trim() || streaming || !chatStarted}
-            className="rounded-xl bg-[#4241db] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-xl bg-brand px-4 py-3 text-sm font-medium text-brand-text transition-colors hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {text.send}
           </button>

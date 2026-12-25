@@ -30,7 +30,7 @@ Rules:
 /** Drafts the summary. Nothing is sent to the agency here. */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  const partner = getPartner(body?.partner);
+  const partner = await getPartner(body?.partner);
   const messages = parseMessages(body?.messages);
   if (!partner || !messages?.length) return Response.json({ error: "invalid" }, { status: 400 });
 

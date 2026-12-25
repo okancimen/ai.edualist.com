@@ -20,9 +20,9 @@ type Props = {
 };
 
 const FIELD =
-  "w-full rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20";
+  "w-full rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const PRIMARY =
-  "rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40 disabled:cursor-not-allowed";
+  "rounded-xl bg-brand px-4 py-2 text-sm font-medium text-brand-text hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed";
 
 async function post(path: string, body: unknown): Promise<{ summary?: string; error?: string }> {
   try {
@@ -112,7 +112,7 @@ export function ShareSummary({ language, partner, sessionId, messages, userName,
           type="button"
           onClick={draft}
           disabled={busy || working}
-          className="rounded-xl border border-[#4241db] bg-white px-4 py-2 text-sm font-medium text-[#4241db] hover:bg-[#4241db]/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="rounded-xl border border-brand bg-white px-4 py-2 text-sm font-medium text-brand-ink hover:bg-brand/10 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {working ? text.preparing : partner.readerDemo ? text.shareWithEdualist : text.shareWithAgent}
         </button>

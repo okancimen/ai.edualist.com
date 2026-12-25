@@ -14,7 +14,7 @@ function text(value: unknown): string {
 /** Emails the summary the family approved. The recipient always comes from the agency settings. */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  const partner = getPartner(body?.partner);
+  const partner = await getPartner(body?.partner);
   const name = text(body?.name).replace(/\s+/g, " ");
   const contact = text(body?.contact);
   const summary = text(body?.summary);

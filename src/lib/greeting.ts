@@ -98,6 +98,6 @@ export function languageName(language: GreetingLanguage): string {
 export function greeting(partner?: GreetingPartner, language: GreetingLanguage = "en"): string {
   const t: Text = TEXTS[language];
   const about = partner && (partner.readerDemo ? t.preview(partner.name) : t.agency(partner.name));
-  const lineBreak = partner?.readerDemo ? "\n" : " ";
+  const lineBreak = partner ? "\n" : " ";
   return [t.intro, about, t.languages].filter(Boolean).join(" ") + lineBreak + t.askName;
 }
