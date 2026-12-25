@@ -53,6 +53,14 @@ export type School = {
   /** Edualist worked with, visited or placed a student at this school. Null means nothing recorded. */
   edualist_experience: string | null;
   notes: string | null;
+  /** An outside review. Edua uses it only when its source, link and date are all filled in. */
+  review_summary: string | null;
+  /** The reviewer's own rating, separate from the KHDA/ADEK rating. */
+  review_rating: string | null;
+  parent_views: string | null;
+  review_source: string | null;
+  review_link: string | null;
+  review_date: string | null;
   checked_at: string | null;
   source: string | null;
 };

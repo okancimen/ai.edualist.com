@@ -271,8 +271,67 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               <textarea name="notes" rows={3} maxLength={1000} defaultValue={school?.notes ?? ""} className={FIELD} />
             </Field>
           </div>
+          <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold text-slate-900">Outside review</legend>
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              Edua may share this with families and always names the source. She uses it only when the source, link and
+              date are filled in. Write it in your own words and don&apos;t include people&apos;s names.
+            </p>
+            <div className="sm:col-span-2">
+              <Field label="Review summary (2-3 lines)">
+                <textarea
+                  name="review_summary"
+                  rows={3}
+                  maxLength={600}
+                  defaultValue={school?.review_summary ?? ""}
+                  className={FIELD}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label="What parents say (1-2 lines)">
+                <textarea
+                  name="parent_views"
+                  rows={2}
+                  maxLength={400}
+                  defaultValue={school?.parent_views ?? ""}
+                  className={FIELD}
+                />
+              </Field>
+            </div>
+            <Field label={`Review rating (the reviewer's own, not ${AUTHORITIES[emirate]})`}>
+              <input
+                name="review_rating"
+                maxLength={60}
+                placeholder="4.2 out of 5"
+                defaultValue={school?.review_rating ?? ""}
+                className={FIELD}
+              />
+            </Field>
+            <Field label="Review date">
+              <input name="review_date" type="date" defaultValue={school?.review_date ?? ""} className={FIELD} />
+            </Field>
+            <Field label="Review source (who wrote it)">
+              <input
+                name="review_source"
+                maxLength={100}
+                defaultValue={school?.review_source ?? ""}
+                className={FIELD}
+              />
+            </Field>
+            <Field label="Review link">
+              <input
+                name="review_link"
+                type="url"
+                maxLength={500}
+                placeholder="https://"
+                defaultValue={school?.review_link ?? ""}
+                className={FIELD}
+              />
+            </Field>
+          </fieldset>
           <div className="sm:col-span-2">
-            <Field label="Source (only admins see this)">
+            <Field label="Details source (only admins see this)">
               <input name="source" maxLength={300} defaultValue={school?.source ?? ""} className={FIELD} />
             </Field>
           </div>

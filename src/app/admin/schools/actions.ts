@@ -20,6 +20,16 @@ function parseFees(text: string): Fee[] | null {
   return fees;
 }
 
+function dubaiToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date());
+}
+
+function isPastDate(value: string): boolean {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : NaN;
+  // The second check refuses days that don't exist, such as 31 February
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value) && value <= dubaiToday();
+}
+
 export async function saveSchool(id: number | null, form: FormData): Promise<SaveResult> {
   // Server actions can be called directly, so the page's own check is not enough
   if (!isValidAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) {
@@ -59,6 +69,25 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
     return { ok: false, error: "Write the location as latitude, longitude. Example: 25.1124, 55.2004" };
   }
 
+  const review = {
+    review_summary: text("review_summary", 600),
+    review_rating: text("review_rating", 60),
+    parent_views: text("parent_views", 400),
+    review_source: text("review_source", 100),
+    review_link: text("review_link", 500),
+    review_date: text("review_date", 10),
+  };
+  if (Object.values(review).some(Boolean) && !(review.review_source && review.review_link && review.review_date)) {
+    return { ok: false, error: "Enter the source, link and date of the review." };
+  }
+  // Brackets would break the link in the chat
+  if (review.review_link && !/^https?:\/\/[^\s()<>[\]]+$/i.test(review.review_link)) {
+    return { ok: false, error: "The review link must start with https:// and have no spaces or brackets." };
+  }
+  if (review.review_date && !isPastDate(review.review_date)) {
+    return { ok: false, error: "Enter a valid review date that is not in the future." };
+  }
+
   const approval = form.get("approval");
   const row = {
     name,
@@ -77,10 +106,11 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
     special_needs_support: text("special_needs_support", 500),
     edualist_experience: text("edualist_experience", 1000),
     notes: text("notes", 1000),
+    ...review,
     source: text("source", 300),
     ...(approval !== "keep" && {
       checked_at:
-        approval === "today" ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date()) : null,
+        approval === "today" ? dubaiToday() : null,
     }),
     updated_at: new Date().toISOString(),
   };

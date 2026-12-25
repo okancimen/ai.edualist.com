@@ -92,6 +92,19 @@ function basics(s: School) {
   };
 }
 
+/** Nothing is passed on unless families can see who said it, where and when. */
+function outsideReview(s: School) {
+  if (!s.review_source || !s.review_link || !s.review_date) return undefined;
+  return {
+    source: s.review_source,
+    date: s.review_date,
+    link: s.review_link,
+    summary: s.review_summary ?? undefined,
+    reviewer_rating: s.review_rating ?? undefined,
+    parents_say: s.parent_views ?? undefined,
+  };
+}
+
 function describe(s: School) {
   return {
     ...basics(s),
@@ -103,6 +116,7 @@ function describe(s: School) {
     website: s.website ?? undefined,
     edualist_experience: s.edualist_experience ?? undefined,
     notes: s.notes ?? undefined,
+    outside_review: outsideReview(s),
     details_checked_by_edualist: s.checked_at ?? "no",
   };
 }
@@ -149,6 +163,8 @@ export function searchSchools(allSchools: School[], input: unknown) {
     about_links: "Give every school you name its own google_maps link, in lists and tables too.",
     about_support_notes:
       "turkish_support and special_needs_support are what sources state. Edualist has NOT confirmed them, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
+    about_outside_reviews:
+      "outside_review is the opinion of its source, not of Edualist. Name the source, month and year, and give its link. reviewer_rating is not a KHDA or ADEK rating.",
     matches: matches.slice(0, MAX_MATCHES).map(describe),
     total_matches: matches.length,
     // A detail the family asked for is not confirmed in the list, so these may or may not fit
