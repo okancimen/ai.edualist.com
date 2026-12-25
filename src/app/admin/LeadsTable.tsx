@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, CARD, CloseButton, FIELD, HEAD_ROW, Initial, ROW, TH } from "./ui";
+import { deleteLeads } from "./actions";
+import { Badge, CARD, CloseButton, DANGER, FIELD, HEAD_ROW, Initial, ROW, SECONDARY, TH } from "./ui";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 type Session = {
+  id: string | number;
   user_name: string | null;
   user_email: string | null;
   message_count: number;
@@ -17,7 +19,7 @@ type Session = {
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
-    timeZone: "Europe/Istanbul",
+    timeZone: "Asia/Dubai",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -29,32 +31,61 @@ function formatDate(iso: string) {
 export function LeadsTable({ rows }: { rows: Session[] }) {
   const [selected, setSelected] = useState<Session | null>(null);
   const [agency, setAgency] = useState("");
+  const [ticked, setTicked] = useState<Session["id"][]>([]);
+  const [confirming, setConfirming] = useState(false);
 
   const agencies = [...new Set(rows.flatMap((r) => r.partner ?? []))].sort();
-  const visible = rows.filter((r) => !agency || (agency === "-" ? !r.partner : r.partner === agency));
+  // The chosen agency can drop out of the list when the period changes
+  const shown = agency === "-" || agencies.includes(agency) ? agency : "";
+  const visible = rows.filter((r) => !shown || (shown === "-" ? !r.partner : r.partner === shown));
+  // Only leads that are on screen can be deleted, whatever was ticked before the list changed
+  const chosen = visible.filter((r) => ticked.includes(r.id));
+  const leadCount = `${chosen.length} ${chosen.length === 1 ? "lead" : "leads"}`;
 
   return (
     <>
-      {agencies.length > 0 && (
-        <select
-          aria-label="Filter by agency"
-          value={agency}
-          onChange={(e) => setAgency(e.target.value)}
-          className={`${FIELD} mb-3 sm:max-w-52`}
-        >
-          <option value="">All</option>
-          <option value="-">Main site</option>
-          {agencies.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </select>
-      )}
+      <div className="mb-3 flex min-h-9.5 flex-wrap items-center gap-3">
+        {agencies.length > 0 && (
+          <select
+            aria-label="Filter by agency"
+            value={shown}
+            onChange={(e) => setAgency(e.target.value)}
+            className={`${FIELD} sm:max-w-52`}
+          >
+            <option value="">All</option>
+            <option value="-">Main site</option>
+            {agencies.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        )}
+        {chosen.length > 0 && (
+          <div className="flex items-center gap-3 sm:ml-auto">
+            <span className="text-sm text-slate-500">{leadCount} selected</span>
+            <button onClick={() => setTicked([])} className={SECONDARY}>
+              Clear
+            </button>
+            <button onClick={() => setConfirming(true)} className={DANGER}>
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
       <div className={`${CARD} overflow-x-auto`}>
         <table className="w-full text-sm">
           <thead>
             <tr className={HEAD_ROW}>
+              <th className="w-0 py-3 pl-4">
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  checked={chosen.length > 0 && chosen.length === visible.length}
+                  onChange={(e) => setTicked(e.target.checked ? visible.map((r) => r.id) : [])}
+                  className="block size-4 accent-brand"
+                />
+              </th>
               <th className={TH}>Name</th>
               <th className={TH}>Email</th>
               <th className={TH}>Source</th>
@@ -63,11 +94,19 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((s, i) => (
-              <tr
-                key={i}
-                className={ROW}
-              >
+            {visible.map((s) => (
+              <tr key={s.id} className={ROW}>
+                <td className="py-3 pl-4">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${s.user_name ?? s.user_email}`}
+                    checked={ticked.includes(s.id)}
+                    onChange={(e) =>
+                      setTicked(e.target.checked ? [...ticked, s.id] : ticked.filter((id) => id !== s.id))
+                    }
+                    className="block size-4 accent-brand"
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <button
                     onClick={() => setSelected(s)}
@@ -109,6 +148,10 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
           </tbody>
         </table>
       </div>
+
+      {confirming && chosen.length > 0 && (
+        <ConfirmDelete leads={chosen} title={`Delete ${leadCount}?`} onClose={() => setConfirming(false)} />
+      )}
 
       {/* Conversation modal */}
       {selected && (
@@ -160,5 +203,53 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
         </div>
       )}
     </>
+  );
+}
+
+function ConfirmDelete({ leads, title, onClose }: { leads: Session[]; title: string; onClose: () => void }) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
+  const names = leads.slice(0, 5).map((l) => l.user_name ?? l.user_email);
+
+  async function confirm() {
+    setDeleting(true);
+    setError("");
+    try {
+      const result = await deleteLeads(leads.map((l) => l.id));
+      if (result.ok) return onClose();
+      setError(result.error);
+    } catch {
+      setError("Could not delete. Please try again.");
+    }
+    setDeleting(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+      <div role="alertdialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h2>
+        <p className="mt-2 text-sm font-medium break-words text-slate-700">
+          {names.join(", ")}
+          {leads.length > names.length && ` and ${leads.length - names.length} more`}
+        </p>
+        <p className="mt-2 text-sm text-slate-600">
+          This permanently deletes the name, email and full chat, and removes the chat from the totals. It can&apos;t be
+          undone. Emails already in your inbox stay there.
+        </p>
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-3">
+          <button autoFocus onClick={onClose} disabled={deleting} className={SECONDARY}>
+            Cancel
+          </button>
+          <button onClick={confirm} disabled={deleting} className={DANGER}>
+            {deleting ? "Deleting..." : "Delete permanently"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

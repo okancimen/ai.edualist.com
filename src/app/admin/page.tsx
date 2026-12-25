@@ -1,38 +1,50 @@
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isValidAdminSession } from "@/lib/admin-session";
+import { parseRange, rangeTimes } from "@/lib/date-range";
 import { listAgencies } from "@/lib/partners";
 import { getSupabase } from "@/lib/supabase";
 import { LoginForm } from "./LoginForm";
 import { AdminShell } from "./AdminShell";
+import { DateFilter } from "./DateFilter";
 import { CARD, HEAD_ROW, ROW, TH } from "./ui";
 import { LeadsTable } from "./LeadsTable";
 
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; from?: string | string[]; to?: string | string[] }>;
 }) {
   const cookieStore = await cookies();
-  const { error } = await searchParams;
+  const { error, from, to } = await searchParams;
 
   if (!isValidAdminSession(cookieStore.get(ADMIN_COOKIE)?.value)) {
     return <LoginForm error={error} />;
   }
 
-  const { data: leads } = await getSupabase()
-    .from("sessions")
-    .select("*") // the agency columns exist only after supabase/partners.sql has been run
-    .not("user_email", "is", null)
-    .order("created_at", { ascending: false });
+  const now = new Date().getTime();
+  const range = parseRange(from, to);
+  const { since = "-infinity", until = "infinity" } = rangeTimes(range);
 
-  const { count: totalSessions } = await getSupabase()
-    .from("sessions")
-    .select("*", { count: "exact", head: true });
-
-  const { data: agencyChats } = await getSupabase()
-    .from("sessions")
-    .select("partner, partner_agent, summary_shared_at")
-    .not("partner", "is", null);
+  const [{ data: leads }, { count: totalSessions }, { data: agencyChats }] = await Promise.all([
+    getSupabase()
+      .from("sessions")
+      .select("id, user_name, user_email, message_count, created_at, messages, utm_source, partner")
+      .not("user_email", "is", null)
+      .gte("created_at", since)
+      .lt("created_at", until)
+      .order("created_at", { ascending: false }),
+    getSupabase()
+      .from("sessions")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", since)
+      .lt("created_at", until),
+    getSupabase()
+      .from("sessions")
+      .select("partner, partner_agent, summary_shared_at")
+      .not("partner", "is", null)
+      .gte("created_at", since)
+      .lt("created_at", until),
+  ]);
 
   const partners = new Map(
     (
@@ -63,6 +75,8 @@ export default async function AdminPage({
   return (
     <AdminShell page="Chats" description="How families use Edua, and who left their email.">
       <div className="flex flex-col gap-10">
+        <DateFilter range={range} now={now} />
+
         {/* Stats */}
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label="Total chats" value={totalSessions ?? 0} />
@@ -112,7 +126,7 @@ export default async function AdminPage({
             Leads: visitors who gave an email
           </h2>
           {rows.length === 0 ? (
-            <p className={`${CARD} px-4 py-10 text-center text-sm text-slate-500`}>No leads yet.</p>
+            <p className={`${CARD} px-4 py-10 text-center text-sm text-slate-500`}>{range.from || range.to ? "No leads in this period." : "No leads yet."}</p>
           ) : (
             <LeadsTable rows={rows} />
           )}

@@ -7,6 +7,8 @@ export const PRIMARY =
   "inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
 export const SECONDARY =
   "inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
+export const DANGER =
+  "inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50";
 export const CARD = "rounded-xl border border-slate-200 bg-white shadow-xs";
 export const HEAD_ROW = "border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500";
 export const TH = "px-4 py-3 font-medium whitespace-nowrap";
