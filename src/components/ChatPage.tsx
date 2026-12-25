@@ -58,6 +58,7 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
   const scrollContainerRef = useRef<HTMLElement>(null);
   const isAtBottomRef = useRef(true);
   const sessionId = useRef(crypto.randomUUID());
+  const lastTranscript = useRef("");
   const utmRef = useRef<{ source?: string; medium?: string; campaign?: string }>({});
 
   useEffect(() => {
@@ -91,8 +92,12 @@ export function ChatPage({ partner }: { partner?: PublicPartner }) {
   useEffect(() => {
     const fire = () => {
       if (!messages.length) return;
-      const payload = JSON.stringify({ messages, userName, userEmail, partner: partnerSlug, agent: agentId });
-      navigator.sendBeacon("/api/session/end", new Blob([payload], { type: "application/json" }));
+      const payload = JSON.stringify({ sessionId: sessionId.current, messages, userName, userEmail, partner: partnerSlug, agent: agentId });
+      // Leaving again without writing anything new needs no new email
+      if (payload === lastTranscript.current) return;
+      if (navigator.sendBeacon("/api/session/end", new Blob([payload], { type: "application/json" }))) {
+        lastTranscript.current = payload;
+      }
     };
     const onVisibility = () => { if (document.visibilityState === "hidden") fire(); };
 

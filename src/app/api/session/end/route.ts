@@ -1,12 +1,10 @@
 import { after } from "next/server";
 import { escapeHtml } from "@/lib/escape-html";
-import { Resend } from "resend";
 import { getPartner, knownAgentId } from "@/lib/partners";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { sendTranscript } from "@/lib/transcript-email";
 
-function getResend() {
-  return new Resend(process.env.RESEND_API_KEY);
-}
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const MAX_BODY_CHARS = 300_000;
 
@@ -17,7 +15,8 @@ export async function POST(req: Request) {
     const body = await req.text();
     if (body.length > MAX_BODY_CHARS) return new Response("Too large", { status: 413 });
 
-    const { messages, userName, userEmail, partner: partnerSlug, agent } = JSON.parse(body) as {
+    const { sessionId, messages, userName, userEmail, partner: partnerSlug, agent } = JSON.parse(body) as {
+      sessionId?: unknown;
       messages: Message[];
       answers?: string[];
       userName?: string;
@@ -59,13 +58,8 @@ ${partner ? `<p><strong>Acente:</strong> ${escapeHtml(partner.name)}${agentId ? 
     // after() keeps the function alive until the email has been sent.
     after(async () => {
       try {
-        const { error } = await getResend().emails.send({
-          from: "Edua <noreply@edubot.com.tr>",
-          to: "ceo@edualist.com",
-          subject: `Edua — Sohbet Logu — ${date}`,
-          html,
-        });
-        if (error) console.error("Transcript email failed:", error);
+        const id = typeof sessionId === "string" && UUID.test(sessionId) ? sessionId : null;
+        await sendTranscript(id, `Edua — Sohbet Logu — ${date}`, html);
       } catch (e) {
         console.error("Transcript email failed:", e);
       }
