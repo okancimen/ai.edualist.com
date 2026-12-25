@@ -17,9 +17,9 @@ import { saveAgency } from "./actions";
 const SITE = "https://ai.edualist.com/p/";
 
 const KIND_LABELS = {
-  agency: "Emlak acentesi",
-  relocation: "Taşınma (relocation) şirketi",
-  publication: "Emlak yayını",
+  agency: "Real estate agency",
+  relocation: "Relocation company",
+  publication: "Property publication",
 } satisfies Record<(typeof AGENCY_KINDS)[number], string>;
 
 const FIELD =
@@ -51,7 +51,7 @@ function CopyLink({ url, label }: { url: string; label: string }) {
       }}
       className="rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
     >
-      {copied ? "Kopyalandı" : label}
+      {copied ? "Copied" : label}
     </button>
   );
 }
@@ -70,12 +70,12 @@ export function AgenciesTable({
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-gray-500">{agencies.length} acente</p>
+        <p className="text-sm text-gray-500">{agencies.length} {agencies.length === 1 ? "agency" : "agencies"}</p>
         <button
           onClick={() => setEditing("new")}
           className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8]"
         >
-          Acente ekle
+          Add agency
         </button>
       </div>
 
@@ -83,11 +83,11 @@ export function AgenciesTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="px-4 py-3 font-medium">Acente</th>
-              <th className="px-4 py-3 font-medium">Durum</th>
-              <th className="px-4 py-3 font-medium">Deneme bitişi</th>
-              <th className="px-4 py-3 font-medium">Günlük mesaj</th>
-              <th className="px-4 py-3 font-medium">Bağlantılar</th>
+              <th className="px-4 py-3 font-medium">Agency</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Trial ends</th>
+              <th className="px-4 py-3 font-medium">Daily messages</th>
+              <th className="px-4 py-3 font-medium">Links</th>
             </tr>
           </thead>
           <tbody>
@@ -101,10 +101,10 @@ export function AgenciesTable({
                     {a.name}
                   </button>
                 </td>
-                <td className="px-4 py-3">{!a.active ? "Durduruldu" : a.signed ? "Anlaşmalı" : "Önizleme"}</td>
+                <td className="px-4 py-3">{!a.active ? "Paused" : a.signed ? "Signed" : "Preview"}</td>
                 <td className={`px-4 py-3 whitespace-nowrap ${a.trial_ends && a.trial_ends < today ? "text-red-600" : ""}`}>
                   {a.trial_ends ?? "—"}
-                  {a.trial_ends && a.trial_ends < today && " (bitti)"}
+                  {a.trial_ends && a.trial_ends < today && " (ended)"}
                 </td>
                 <td className="px-4 py-3">{a.daily_messages}</td>
                 <td className="px-4 py-3">
@@ -116,9 +116,9 @@ export function AgenciesTable({
                         rel="noopener noreferrer"
                         className="text-xs text-[#4241db] hover:underline"
                       >
-                        Aç
+                        Open
                       </a>
-                      <CopyLink url={SITE + a.slug} label="Bağlantıyı kopyala" />
+                      <CopyLink url={SITE + a.slug} label="Copy link" />
                       {a.signed &&
                         Object.entries(a.agents).map(([id, agent]) => (
                           <CopyLink key={id} url={`${SITE}${a.slug}?agent=${id}`} label={agent.name} />
@@ -132,7 +132,7 @@ export function AgenciesTable({
             ))}
           </tbody>
         </table>
-        {!agencies.length && <p className="px-4 py-6 text-center text-sm text-gray-400">Henüz acente yok.</p>}
+        {!agencies.length && <p className="px-4 py-6 text-center text-sm text-gray-400">No agencies yet.</p>}
       </div>
 
       {editing && (
@@ -198,7 +198,7 @@ function AgencyForm({
     if (!file) return;
     const data = await shrinkLogo(file);
     input.value = "";
-    setError(data ? "" : "Logo okunamadı. PNG veya JPG bir resim deneyin.");
+    setError(data ? "" : "The logo could not be read. Please try a PNG or JPG image.");
     if (data) setLogo(data);
   }
 
@@ -212,7 +212,7 @@ function AgencyForm({
       if (result.ok) return onClose();
       setError(result.error);
     } catch {
-      setError("Kaydedilemedi. Tekrar deneyin.");
+      setError("Could not save. Please try again.");
     }
     setSaving(false);
   }
@@ -222,15 +222,15 @@ function AgencyForm({
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={agency?.name ?? "Yeni acente"}
+        aria-label={agency?.name ?? "New agency"}
         onSubmit={submit}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
       >
         <h2 className="border-b border-gray-100 px-6 py-4 font-semibold text-gray-900">
-          {agency?.name ?? "Yeni acente"}
+          {agency?.name ?? "New agency"}
         </h2>
         <div className="grid gap-4 overflow-y-auto px-6 py-4 sm:grid-cols-2">
-          <Field label="Acente adı *">
+          <Field label="Agency name *">
             <input
               name="name"
               required
@@ -240,13 +240,13 @@ function AgencyForm({
               className={FIELD}
             />
           </Field>
-          <Field label={agency ? "Bağlantı adı (değiştirilemez)" : "Bağlantı adı * (sonradan değiştirilemez)"}>
+          <Field label={agency ? "Link name (can't be changed)" : "Link name * (can't be changed later)"}>
             <input
               name="slug"
               required
               maxLength={MAX_SLUG_CHARS}
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
-              title="Küçük harf, rakam ve tire"
+              title="Lowercase letters, numbers and hyphens"
               value={slug}
               onChange={(e) => setTypedSlug(e.target.value)}
               disabled={!!agency}
@@ -258,10 +258,10 @@ function AgencyForm({
             {slug}
           </p>
 
-          <Field label="Logo (PNG veya JPG)">
+          <Field label="Logo (PNG or JPG)">
             <input type="file" accept="image/*" onChange={chooseLogo} className="text-sm text-gray-700" />
           </Field>
-          <Field label="Marka rengi">
+          <Field label="Brand colour">
             <input
               type="color"
               name="color"
@@ -273,7 +273,7 @@ function AgencyForm({
           <input type="hidden" name="logo" value={logo} />
 
           <div className="sm:col-span-2" style={brandStyle(color)}>
-            <p className="mb-1 text-xs text-gray-600">Sayfa böyle görünecek</p>
+            <p className="mb-1 text-xs text-gray-600">How the page will look</p>
             <div className="overflow-hidden rounded-xl border border-gray-200">
               <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
                 {logo && (
@@ -286,7 +286,7 @@ function AgencyForm({
                     onClick={() => setLogo("")}
                     className="ml-auto text-xs text-gray-500 hover:text-gray-800"
                   >
-                    Logoyu kaldır
+                    Remove logo
                   </button>
                 )}
               </div>
@@ -298,18 +298,18 @@ function AgencyForm({
             </div>
           </div>
 
-          <Field label="Durum">
+          <Field label="Status">
             <select
               name="signed"
               value={signed ? "yes" : "no"}
               onChange={(e) => setSigned(e.target.value === "yes")}
               className={FIELD}
             >
-              <option value="no">Önizleme: henüz anlaşma yok</option>
-              <option value="yes">Anlaşmalı</option>
+              <option value="no">Preview: no agreement yet</option>
+              <option value="yes">Signed</option>
             </select>
           </Field>
-          <Field label="Şirket türü">
+          <Field label="Company type">
             <select name="kind" defaultValue={agency?.kind ?? "agency"} className={FIELD}>
               {AGENCY_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -320,11 +320,11 @@ function AgencyForm({
           </Field>
           <p className="-mt-2 text-xs text-gray-500 sm:col-span-2">
             {signed
-              ? "Ailelerin onayladığı özetler acenteye gider. Edua, acentenin kendisini müşterilerine sunduğunu söyler."
-              : "Özetler yalnızca Edualist'e gelir. Edua ortaklık olduğunu söylemez."}
+              ? "Summaries approved by families go to the agency. Edua says that the agency offers her to its clients."
+              : "Summaries come only to Edualist. Edua does not claim a partnership."}
           </p>
 
-          <Field label={`Özetlerin gideceği e-posta${signed ? " *" : ""}`}>
+          <Field label={`Email that receives summaries${signed ? " *" : ""}`}>
             <input
               name="email"
               type="email"
@@ -334,7 +334,7 @@ function AgencyForm({
               className={FIELD}
             />
           </Field>
-          <Field label={`Günlük mesaj sınırı (en fazla ${MAX_DAILY_MESSAGES})`}>
+          <Field label={`Daily message limit (at most ${MAX_DAILY_MESSAGES})`}>
             <input
               name="daily_messages"
               type="number"
@@ -346,12 +346,12 @@ function AgencyForm({
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Danışmanlar (isteğe bağlı, her satıra bir kişi). Her birinin kendi bağlantısı olur, adı değişirse bağlantısı da değişir.">
+            <Field label="Agents (optional, one per line). Each gets their own link, which changes if their name changes.">
               <textarea
                 name="agents"
                 rows={3}
                 maxLength={5000}
-                placeholder={"Ayşe Yılmaz, ayse@acente.com\nOmar Khan, omar@acente.com"}
+                placeholder={"Sara Ali, sara@agency.com\nOmar Khan, omar@agency.com"}
                 defaultValue={Object.values(agency?.agents ?? {})
                   .map((a) => `${a.name}, ${a.email}`)
                   .join("\n")}
@@ -359,7 +359,7 @@ function AgencyForm({
               />
             </Field>
           </div>
-          <Field label="Deneme bitiş tarihi (yalnızca hatırlatma, sayfa kapanmaz)">
+          <Field label="Trial end date (a reminder only, the page stays open)">
             <input
               name="trial_ends"
               type="date"
@@ -367,10 +367,10 @@ function AgencyForm({
               className={FIELD}
             />
           </Field>
-          <Field label="Sayfa">
+          <Field label="Page">
             <select name="active" defaultValue={agency?.active === false ? "no" : "yes"} className={FIELD}>
-              <option value="yes">Açık</option>
-              <option value="no">Durduruldu</option>
+              <option value="yes">Open</option>
+              <option value="no">Paused</option>
             </select>
           </Field>
         </div>
@@ -380,7 +380,7 @@ function AgencyForm({
             disabled={saving}
             className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40"
           >
-            {saving ? "Kaydediliyor..." : "Kaydet"}
+            {saving ? "Saving..." : "Save"}
           </button>
           <button
             type="button"
@@ -388,7 +388,7 @@ function AgencyForm({
             disabled={saving}
             className="rounded-xl px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
           >
-            Vazgeç
+            Cancel
           </button>
           {error && (
             <p role="alert" className="text-sm text-red-600">

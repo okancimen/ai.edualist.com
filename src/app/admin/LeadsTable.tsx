@@ -15,7 +15,7 @@ type Session = {
 };
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleString("tr-TR", {
+  return new Date(iso).toLocaleString("en-GB", {
     timeZone: "Europe/Istanbul",
     day: "2-digit",
     month: "2-digit",
@@ -36,13 +36,13 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
     <>
       {agencies.length > 0 && (
         <select
-          aria-label="Acente filtresi"
+          aria-label="Filter by agency"
           value={agency}
           onChange={(e) => setAgency(e.target.value)}
           className="mb-3 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700"
         >
-          <option value="">Tümü</option>
-          <option value="-">Ana site</option>
+          <option value="">All</option>
+          <option value="-">Main site</option>
           {agencies.map((a) => (
             <option key={a} value={a}>
               {a}
@@ -54,11 +54,11 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="px-4 py-3 font-medium">Ad</th>
-              <th className="px-4 py-3 font-medium">E-posta</th>
-              <th className="px-4 py-3 font-medium">Kaynak</th>
-              <th className="px-4 py-3 font-medium text-right">Mesaj</th>
-              <th className="px-4 py-3 font-medium text-right">Tarih</th>
+              <th className="px-4 py-3 font-medium">Name</th>
+              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium">Source</th>
+              <th className="px-4 py-3 font-medium text-right">Messages</th>
+              <th className="px-4 py-3 font-medium text-right">Date</th>
             </tr>
           </thead>
           <tbody>
@@ -142,7 +142,7 @@ export function LeadsTable({ rows }: { rows: Session[] }) {
             <div className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-3">
               {!selected.messages?.length ? (
                 <p className="text-sm text-gray-400 text-center py-8">
-                  Bu oturum için sohbet geçmişi kaydedilmemiş.
+                  No chat history was saved for this visit.
                 </p>
               ) : (
                 selected.messages.map((m, i) => (

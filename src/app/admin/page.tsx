@@ -66,17 +66,17 @@ export default async function AdminPage({
         <span className="text-lg font-semibold text-gray-900">Edua Admin</span>
         <div className="flex items-center gap-5">
           <Link href="/admin/agencies" className="text-sm text-gray-500 hover:text-gray-800">
-            Acenteler
+            Agencies
           </Link>
           <Link href="/admin/schools" className="text-sm text-gray-500 hover:text-gray-800">
-            Okullar
+            Schools
           </Link>
           <form action={logout}>
             <button
               type="submit"
               className="text-sm text-gray-500 hover:text-gray-800"
             >
-              Çıkış
+              Log out
             </button>
           </form>
         </div>
@@ -85,10 +85,10 @@ export default async function AdminPage({
       <main className="max-w-4xl mx-auto px-6 py-8 flex flex-col gap-8">
         {/* Stats */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <StatCard label="Toplam sohbet" value={totalSessions ?? 0} />
-          <StatCard label="E-posta veren" value={rows.length} />
+          <StatCard label="Total chats" value={totalSessions ?? 0} />
+          <StatCard label="Gave an email" value={rows.length} />
           <StatCard
-            label="Dönüşüm oranı"
+            label="Conversion rate"
             value={
               totalSessions
                 ? `${Math.round((rows.length / totalSessions) * 100)}%`
@@ -100,15 +100,15 @@ export default async function AdminPage({
         {/* Agencies */}
         {agencies.size > 0 && (
           <div>
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Acenteler</h2>
+            <h2 className="text-sm font-semibold text-gray-700 mb-3">Agencies</h2>
             <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-                    <th className="px-4 py-3 font-medium">Acente</th>
-                    <th className="px-4 py-3 font-medium">Danışman</th>
-                    <th className="px-4 py-3 font-medium text-right">Sohbet</th>
-                    <th className="px-4 py-3 font-medium text-right">Paylaşılan özet</th>
+                    <th className="px-4 py-3 font-medium">Agency</th>
+                    <th className="px-4 py-3 font-medium">Agent</th>
+                    <th className="px-4 py-3 font-medium text-right">Chats</th>
+                    <th className="px-4 py-3 font-medium text-right">Summaries shared</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -129,10 +129,10 @@ export default async function AdminPage({
         {/* Leads table */}
         <div>
           <h2 className="text-sm font-semibold text-gray-700 mb-3">
-            Leads — e-posta verenler
+            Leads: visitors who gave an email
           </h2>
           {rows.length === 0 ? (
-            <p className="text-sm text-gray-400">Henüz lead yok.</p>
+            <p className="text-sm text-gray-400">No leads yet.</p>
           ) : (
             <LeadsTable rows={rows} />
           )}

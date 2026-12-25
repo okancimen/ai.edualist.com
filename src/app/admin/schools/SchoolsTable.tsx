@@ -11,7 +11,7 @@ const RATING_LABELS: Record<string, string> = {
   acceptable: "Acceptable",
   weak: "Weak",
   "very-weak": "Very Weak",
-  "not-inspected-yet": "Henüz denetlenmedi",
+  "not-inspected-yet": "Not inspected yet",
 };
 
 const FIELD =
@@ -46,19 +46,19 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="search"
-          aria-label="Okul ara"
-          placeholder="Okul veya bölge ara"
+          aria-label="Search schools"
+          placeholder="Search by school or area"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className={`${FIELD} sm:max-w-xs`}
         />
         <select
-          aria-label="Emirlik"
+          aria-label="Emirate"
           value={emirate}
           onChange={(e) => setEmirate(e.target.value)}
           className={`${FIELD} sm:w-44`}
         >
-          <option value="">Tüm emirlikler</option>
+          <option value="">All emirates</option>
           {EMIRATES.map((e) => (
             <option key={e} value={e}>
               {e}
@@ -66,23 +66,23 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
           ))}
         </select>
         <select
-          aria-label="Onay durumu"
+          aria-label="Approval status"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className={`${FIELD} sm:w-44`}
         >
-          <option value="">Tümü</option>
-          <option value="checked">Onaylı</option>
-          <option value="unchecked">Onay bekleyen</option>
+          <option value="">All</option>
+          <option value="checked">Approved</option>
+          <option value="unchecked">Awaiting approval</option>
         </select>
         <p className="text-sm text-gray-500 sm:ml-auto">
-          {checked} / {schools.length} onaylı
+          {checked} / {schools.length} approved
         </p>
         <button
           onClick={() => setEditing("new")}
           className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8]"
         >
-          Okul ekle
+          Add school
         </button>
       </div>
 
@@ -90,12 +90,12 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="px-4 py-3 font-medium">Okul</th>
-              <th className="px-4 py-3 font-medium">Emirlik / Bölge</th>
-              <th className="px-4 py-3 font-medium">Denetim notu</th>
-              <th className="px-4 py-3 font-medium">Müfredat</th>
-              <th className="px-4 py-3 font-medium">Ücret</th>
-              <th className="px-4 py-3 font-medium">Onay</th>
+              <th className="px-4 py-3 font-medium">School</th>
+              <th className="px-4 py-3 font-medium">Emirate / Area</th>
+              <th className="px-4 py-3 font-medium">Rating</th>
+              <th className="px-4 py-3 font-medium">Curriculum</th>
+              <th className="px-4 py-3 font-medium">Fees</th>
+              <th className="px-4 py-3 font-medium">Approved</th>
             </tr>
           </thead>
           <tbody>
@@ -118,13 +118,13 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
                   {s.rating_year && <span className="text-gray-400"> ({s.rating_year})</span>}
                 </td>
                 <td className="px-4 py-3">{s.curricula.join(", ") || "—"}</td>
-                <td className="px-4 py-3">{s.fees.length ? "Var" : "—"}</td>
+                <td className="px-4 py-3">{s.fees.length ? "Yes" : "—"}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{s.checked_at ?? "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!visible.length && <p className="px-4 py-6 text-center text-sm text-gray-400">Okul bulunamadı.</p>}
+        {!visible.length && <p className="px-4 py-6 text-center text-sm text-gray-400">No schools found.</p>}
       </div>
 
       {editing && <SchoolForm school={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
@@ -147,7 +147,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
       if (result.ok) return onClose();
       setError(result.error);
     } catch {
-      setError("Kaydedilemedi. Tekrar deneyin.");
+      setError("Could not save. Please try again.");
     }
     setSaving(false);
   }
@@ -157,16 +157,16 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={school?.name ?? "Yeni okul"}
+        aria-label={school?.name ?? "New school"}
         onSubmit={submit}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
       >
-        <h2 className="border-b border-gray-100 px-6 py-4 font-semibold text-gray-900">{school?.name ?? "Yeni okul"}</h2>
+        <h2 className="border-b border-gray-100 px-6 py-4 font-semibold text-gray-900">{school?.name ?? "New school"}</h2>
         <div className="grid gap-4 overflow-y-auto px-6 py-4 sm:grid-cols-2">
-          <Field label="Okul adı *">
+          <Field label="School name *">
             <input name="name" required maxLength={200} defaultValue={school?.name} className={FIELD} />
           </Field>
-          <Field label="Emirlik">
+          <Field label="Emirate">
             <select
               name="emirate"
               value={emirate}
@@ -180,12 +180,12 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               ))}
             </select>
           </Field>
-          <Field label="Bölge veya şehir">
+          <Field label="Area or city">
             <input name="area" maxLength={100} defaultValue={school?.area ?? ""} className={FIELD} />
           </Field>
-          <Field label={`${AUTHORITIES[emirate]} notu`}>
+          <Field label={`${AUTHORITIES[emirate]} rating`}>
             <select name="rating" defaultValue={school?.rating ?? ""} className={FIELD}>
-              <option value="">Bilinmiyor</option>
+              <option value="">Unknown</option>
               {RATINGS.map((r) => (
                 <option key={r} value={r}>
                   {RATING_LABELS[r]}
@@ -193,11 +193,11 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               ))}
             </select>
           </Field>
-          <Field label="Notun ait olduğu yıl (örnek: 2023-24)">
+          <Field label="Rating year (example: 2023-24)">
             <input name="rating_year" maxLength={20} defaultValue={school?.rating_year ?? ""} className={FIELD} />
           </Field>
           <fieldset className="sm:col-span-2">
-            <legend className="mb-1 text-xs text-gray-600">Müfredat</legend>
+            <legend className="mb-1 text-xs text-gray-600">Curriculum</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {CURRICULA.map((c) => (
                 <label key={c} className="flex items-center gap-1.5 text-sm text-gray-700">
@@ -207,14 +207,14 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               ))}
             </div>
           </fieldset>
-          <Field label="Sınıflar (örnek: FS1 to Year 13)">
+          <Field label="Year groups (example: FS1 to Year 13)">
             <input name="grades" maxLength={100} defaultValue={school?.grades ?? ""} className={FIELD} />
           </Field>
-          <Field label="Ücretlerin yılı (örnek: 2026-27)">
+          <Field label="Fees year (example: 2026-27)">
             <input name="fees_year" maxLength={20} defaultValue={school?.fees_year ?? ""} className={FIELD} />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Yıllık ücretler, AED (her satıra bir sınıf)">
+            <Field label="Yearly fees, AED (one year group per line)">
               <textarea
                 name="fees"
                 rows={5}
@@ -225,10 +225,10 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               />
             </Field>
           </div>
-          <Field label="Web sitesi">
+          <Field label="Website">
             <input name="website" type="url" maxLength={300} defaultValue={school?.website ?? ""} className={FIELD} />
           </Field>
-          <Field label="Konum: enlem, boylam (Google Haritalar'dan)">
+          <Field label="Location: latitude, longitude (from Google Maps)">
             <input
               name="location"
               maxLength={60}
@@ -239,7 +239,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               className={FIELD}
             />
           </Field>
-          <Field label="Türkçe desteği (bilinmiyorsa boş bırakın, yoksa None yazın)">
+          <Field label="Turkish support (leave empty if unknown, write None if there is none)">
             <textarea
               name="turkish_support"
               rows={2}
@@ -249,7 +249,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
               className={FIELD}
             />
           </Field>
-          <Field label="Özel eğitim desteği (bilinmiyorsa boş bırakın, yoksa None yazın)">
+          <Field label="Special needs support (leave empty if unknown, write None if there is none)">
             <textarea
               name="special_needs_support"
               rows={2}
@@ -260,33 +260,33 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Edualist deneyimi: çalıştığımız, incelediğimiz veya kabul aldığımız okul (Edua ailelerle paylaşabilir, öğrenci veya aile adı yazmayın)">
+            <Field label="Edualist experience: a school we worked with, visited or placed a student at (Edua may share this with families, so don't write student or family names)">
               <textarea
                 name="edualist_experience"
                 rows={3}
                 maxLength={1000}
-                placeholder="2025'te okulu ziyaret ettik. Year 4 için kabul aldık."
+                placeholder="We visited the school in 2025. We placed a student in Year 4."
                 defaultValue={school?.edualist_experience ?? ""}
                 className={FIELD}
               />
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Notlar (Edua ailelerle paylaşabilir)">
+            <Field label="Notes (Edua may share these with families)">
               <textarea name="notes" rows={3} maxLength={1000} defaultValue={school?.notes ?? ""} className={FIELD} />
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Kaynak (yalnızca yönetim görür)">
+            <Field label="Source (only admins see this)">
               <input name="source" maxLength={300} defaultValue={school?.source ?? ""} className={FIELD} />
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Onay">
+            <Field label="Approval">
               <select name="approval" defaultValue={school?.checked_at ? "keep" : "none"} className={FIELD}>
-                {school?.checked_at && <option value="keep">Onaylı ({school.checked_at}), tarihi değiştirme</option>}
-                <option value="today">Bugün okulun kaynaklarından kontrol ettim, onaylıyorum</option>
-                <option value="none">Onaylı değil</option>
+                {school?.checked_at && <option value="keep">Approved ({school.checked_at}), keep the date</option>}
+                <option value="today">I checked this against the school&apos;s own sources today and approve it</option>
+                <option value="none">Not approved</option>
               </select>
             </Field>
           </div>
@@ -297,7 +297,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
             disabled={saving}
             className="rounded-xl bg-[#4241db] px-4 py-2 text-sm font-medium text-white hover:bg-[#3736b8] disabled:opacity-40"
           >
-            {saving ? "Kaydediliyor..." : "Kaydet"}
+            {saving ? "Saving..." : "Save"}
           </button>
           <button
             type="button"
@@ -305,7 +305,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
             disabled={saving}
             className="rounded-xl px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
           >
-            Vazgeç
+            Cancel
           </button>
           {error && (
             <p role="alert" className="text-sm text-red-600">

@@ -23,7 +23,7 @@ function parseFees(text: string): Fee[] | null {
 export async function saveSchool(id: number | null, form: FormData): Promise<SaveResult> {
   // Server actions can be called directly, so the page's own check is not enough
   if (!isValidAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) {
-    return { ok: false, error: "Oturum süresi doldu. Lütfen tekrar giriş yapın." };
+    return { ok: false, error: "Your session has expired. Please log in again." };
   }
 
   const text = (key: string, max: number) => {
@@ -32,22 +32,22 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
   };
 
   const name = text("name", 200);
-  if (!name) return { ok: false, error: "Okul adı gerekli." };
+  if (!name) return { ok: false, error: "Enter the school name." };
 
   const emirate = text("emirate", 20);
-  if (!(EMIRATES as (string | null)[]).includes(emirate)) return { ok: false, error: "Emirlik seçin." };
+  if (!(EMIRATES as (string | null)[]).includes(emirate)) return { ok: false, error: "Choose an emirate." };
 
   const rating = text("rating", 30);
-  if (rating && !(RATINGS as readonly string[]).includes(rating)) return { ok: false, error: "Geçersiz denetim notu." };
+  if (rating && !(RATINGS as readonly string[]).includes(rating)) return { ok: false, error: "Choose a valid rating." };
 
   const fees = parseFees(text("fees", 5000) ?? "");
-  if (!fees) return { ok: false, error: "Ücretleri her satıra bir sınıf olacak şekilde yazın. Örnek: Year 5: 62000" };
+  if (!fees) return { ok: false, error: "Write the fees with one year group per line. Example: Year 5: 62000" };
   const feesYear = text("fees_year", 20);
-  if (fees.length && !feesYear) return { ok: false, error: "Ücretlerin ait olduğu yılı yazın. Örnek: 2026-27" };
+  if (fees.length && !feesYear) return { ok: false, error: "Enter the year the fees are for. Example: 2026-27" };
 
   const website = text("website", 300);
   if (website && !/^https?:\/\/[^\s]+$/i.test(website)) {
-    return { ok: false, error: "Web sitesi https:// ile başlamalı." };
+    return { ok: false, error: "The website must start with https://." };
   }
 
   // Google Maps copies coordinates as "25.1, 55.2"
@@ -56,7 +56,7 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
   const [latitude, longitude] = point ? [Number(point[1]), Number(point[2])] : [null, null];
   // Roughly the UAE, which also catches swapped values
   if (location && !(latitude && longitude && latitude > 22 && latitude < 27 && longitude > 51 && longitude < 57)) {
-    return { ok: false, error: "Konumu enlem, boylam olarak yazın. Örnek: 25.1124, 55.2004" };
+    return { ok: false, error: "Write the location as latitude, longitude. Example: 25.1124, 55.2004" };
   }
 
   const approval = form.get("approval");
@@ -89,9 +89,9 @@ export async function saveSchool(id: number | null, form: FormData): Promise<Sav
   const { data, error } = await (id === null ? table.insert(row) : table.update(row).eq("id", id)).select("id");
   if (error) {
     console.error("School save failed:", error.code, error.message);
-    return { ok: false, error: error.code === "23505" ? "Bu adda bir okul zaten var." : "Kaydedilemedi. Tekrar deneyin." };
+    return { ok: false, error: error.code === "23505" ? "A school with this name already exists." : "Could not save. Please try again." };
   }
-  if (!data?.length) return { ok: false, error: "Okul bulunamadı." };
+  if (!data?.length) return { ok: false, error: "School not found." };
 
   revalidatePath("/admin/schools");
   return { ok: true };

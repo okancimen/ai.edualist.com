@@ -11,7 +11,7 @@ export function LoginForm({ error }: { error?: string }) {
           <input
             type="password"
             name="password"
-            placeholder="Şifre"
+            placeholder="Password"
             autoFocus
             required
             className="rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 outline-none focus:border-[#4241db] focus:ring-2 focus:ring-[#4241db]/20"
@@ -19,15 +19,15 @@ export function LoginForm({ error }: { error?: string }) {
           {error && (
             <p className="text-xs text-red-500">
               {error === "limit"
-                ? "Şu anda giriş yapılamıyor. Lütfen 15 dakika sonra tekrar deneyin."
-                : "Şifre hatalı."}
+                ? "Login isn't available right now. Please try again in 15 minutes."
+                : "Wrong password."}
             </p>
           )}
           <button
             type="submit"
             className="rounded-xl bg-[#4241db] px-4 py-3 text-sm font-medium text-white hover:bg-[#3736b8]"
           >
-            Giriş
+            Log in
           </button>
         </form>
       </div>

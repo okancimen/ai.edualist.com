@@ -38,19 +38,19 @@ export async function POST(req: Request) {
     const transcript = messages
       .map((m) =>
         m.role === "user"
-          ? `👤 Kullanıcı:\n${m.content}`
+          ? `👤 Visitor:\n${m.content}`
           : `🤖 Edua:\n${m.content}`
       )
       .join("\n\n---\n\n");
 
-    const date = new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
+    const date = new Date().toLocaleString("en-GB", { timeZone: "Europe/Istanbul" });
 
     const html = `
-<h2>Edua by Edualist — Sohbet Özeti</h2>
-<p><strong>Tarih:</strong> ${date}</p>
-${userName ? `<p><strong>Ad:</strong> ${escapeHtml(userName)}</p>` : ""}
-${userEmail ? `<p><strong>E-posta:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
-${partner ? `<p><strong>Acente:</strong> ${escapeHtml(partner.name)}${agentId ? ` (${escapeHtml(partner.agents[agentId].name)})` : ""}</p>` : ""}
+<h2>Edua by Edualist: Chat transcript</h2>
+<p><strong>Date:</strong> ${date}</p>
+${userName ? `<p><strong>Name:</strong> ${escapeHtml(userName)}</p>` : ""}
+${userEmail ? `<p><strong>Email:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
+${partner ? `<p><strong>Agency:</strong> ${escapeHtml(partner.name)}${agentId ? ` (${escapeHtml(partner.agents[agentId].name)})` : ""}</p>` : ""}
 <hr/>
 <pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${escapeHtml(transcript)}</pre>
     `.trim();
@@ -60,7 +60,7 @@ ${partner ? `<p><strong>Acente:</strong> ${escapeHtml(partner.name)}${agentId ? 
     after(async () => {
       try {
         const id = typeof sessionId === "string" && UUID.test(sessionId) ? sessionId : null;
-        await sendTranscript(id, `Edua — Sohbet Logu — ${date}`, html);
+        await sendTranscript(id, `Edua chat transcript, ${date}`, html);
       } catch (e) {
         console.error("Transcript email failed:", e);
       }

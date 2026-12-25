@@ -16,9 +16,9 @@ export default async function SchoolsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
-        <span className="text-lg font-semibold text-gray-900">Edua Admin: Okullar</span>
+        <span className="text-lg font-semibold text-gray-900">Edua Admin: Schools</span>
         <Link href="/admin" className="text-sm text-gray-500 hover:text-gray-800">
-          Sohbetler
+          Chats
         </Link>
       </header>
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -26,7 +26,7 @@ export default async function SchoolsPage() {
           <SchoolsTable schools={schools} />
         ) : (
           <p className="text-sm text-red-600">
-            Okul listesi yüklenemedi. Supabase&apos;de supabase/schools.sql dosyasını çalıştırdığınızdan emin olun.
+            The school list could not be loaded. Make sure you have run supabase/schools.sql in Supabase.
           </p>
         )}
       </main>

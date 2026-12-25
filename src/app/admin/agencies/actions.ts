@@ -34,7 +34,7 @@ function parseAgents(text: string): { agents: Record<string, Agent> } | { bad: s
 export async function saveAgency(currentSlug: string | null, form: FormData): Promise<SaveResult> {
   // Server actions can be called directly, so the page's own check is not enough
   if (!isValidAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) {
-    return { ok: false, error: "Oturum süresi doldu. Lütfen tekrar giriş yapın." };
+    return { ok: false, error: "Your session has expired. Please log in again." };
   }
 
   const text = (key: string) => {
@@ -43,43 +43,43 @@ export async function saveAgency(currentSlug: string | null, form: FormData): Pr
   };
 
   const name = text("name").replace(/\s+/g, " ");
-  if (!name || name.length > 60) return { ok: false, error: "Acente adını yazın (en fazla 60 karakter)." };
+  if (!name || name.length > 60) return { ok: false, error: "Enter the agency name (60 characters at most)." };
 
   const slug = currentSlug ?? text("slug");
-  if (!isSlug(slug)) return { ok: false, error: "Bağlantı adında yalnızca küçük harf, rakam ve tire kullanın." };
+  if (!isSlug(slug)) return { ok: false, error: "Use only lowercase letters, numbers and hyphens in the link name." };
 
   const kind = text("kind");
-  if (!(AGENCY_KINDS as readonly string[]).includes(kind)) return { ok: false, error: "Şirket türünü seçin." };
+  if (!(AGENCY_KINDS as readonly string[]).includes(kind)) return { ok: false, error: "Choose the company type." };
 
   const signed = text("signed") === "yes";
   const email = text("email");
-  if (email && !isEmail(email)) return { ok: false, error: "Geçerli bir e-posta adresi yazın." };
-  if (signed && !email) return { ok: false, error: "Anlaşmalı acente için özetlerin gideceği e-postayı yazın." };
+  if (email && !isEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  if (signed && !email) return { ok: false, error: "Enter the email that receives summaries for a signed agency." };
 
   const parsed = parseAgents(text("agents"));
   if ("bad" in parsed) {
     return {
       ok: false,
-      error: `Bu danışman satırını düzeltin: "${parsed.bad.slice(0, 80)}". Örnek: Ayşe Yılmaz, ayse@acente.com. Her ad farklı olmalı.`,
+      error: `Please correct this agent line: "${parsed.bad.slice(0, 80)}". Example: Sara Ali, sara@agency.com. Each name must be different.`,
     };
   }
 
   const dailyMessages = Number(text("daily_messages"));
   if (!Number.isInteger(dailyMessages) || dailyMessages < 1 || dailyMessages > MAX_DAILY_MESSAGES) {
-    return { ok: false, error: `Günlük mesaj sınırı 1 ile ${MAX_DAILY_MESSAGES} arasında olmalı.` };
+    return { ok: false, error: `The daily message limit must be between 1 and ${MAX_DAILY_MESSAGES}.` };
   }
 
   const color = text("color").toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(color)) return { ok: false, error: "Geçerli bir renk seçin." };
+  if (!/^#[0-9a-f]{6}$/.test(color)) return { ok: false, error: "Choose a valid colour." };
 
   const logo = text("logo");
   if (logo && (logo.length > MAX_LOGO_CHARS || !LOGO.test(logo))) {
-    return { ok: false, error: "Logo kullanılamadı. Başka bir resim deneyin." };
+    return { ok: false, error: "This logo can't be used. Please try another image." };
   }
 
   const trialEnds = text("trial_ends");
   if (trialEnds && (!/^\d{4}-\d{2}-\d{2}$/.test(trialEnds) || Number.isNaN(Date.parse(trialEnds)))) {
-    return { ok: false, error: "Geçerli bir deneme bitiş tarihi seçin." };
+    return { ok: false, error: "Choose a valid trial end date." };
   }
 
   const row = {
@@ -106,10 +106,10 @@ export async function saveAgency(currentSlug: string | null, form: FormData): Pr
     console.error("Agency save failed:", error.code, error.message);
     return {
       ok: false,
-      error: error.code === "23505" ? "Bu bağlantı adı zaten kullanılıyor." : "Kaydedilemedi. Tekrar deneyin.",
+      error: error.code === "23505" ? "This link name is already in use." : "Could not save. Please try again.",
     };
   }
-  if (!data?.length) return { ok: false, error: "Acente bulunamadı." };
+  if (!data?.length) return { ok: false, error: "Agency not found." };
 
   revalidatePath("/admin/agencies");
   return { ok: true };

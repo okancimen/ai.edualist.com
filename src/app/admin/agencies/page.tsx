@@ -18,9 +18,9 @@ export default async function AgenciesPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
-        <span className="text-lg font-semibold text-gray-900">Edua Admin: Acenteler</span>
+        <span className="text-lg font-semibold text-gray-900">Edua Admin: Agencies</span>
         <Link href="/admin" className="text-sm text-gray-500 hover:text-gray-800">
-          Sohbetler
+          Chats
         </Link>
       </header>
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -28,7 +28,7 @@ export default async function AgenciesPage() {
           <AgenciesTable agencies={agencies} today={dubaiDate(0)} defaultTrialEnd={dubaiDate(100)} />
         ) : (
           <p className="text-sm text-red-600">
-            Acente listesi yüklenemedi. Supabase&apos;de supabase/agencies.sql dosyasını çalıştırdığınızdan emin olun.
+            The agency list could not be loaded. Make sure you have run supabase/agencies.sql in Supabase.
           </p>
         )}
       </main>
