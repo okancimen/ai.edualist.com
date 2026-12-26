@@ -52,19 +52,6 @@ const FALLBACK: Agency[] = [
     trial_ends: null,
     active: true,
   },
-  {
-    slug: "dubai-desk",
-    name: "The Dubai Desk",
-    kind: "publication",
-    signed: false,
-    email: null,
-    agents: {},
-    daily_messages: 100,
-    color: null,
-    logo: null,
-    trial_ends: null,
-    active: true,
-  },
 ];
 
 const COLUMNS = "slug, name, kind, signed, email, agents, daily_messages, color, logo, trial_ends, active";
