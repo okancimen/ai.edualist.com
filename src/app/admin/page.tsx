@@ -7,7 +7,10 @@ import { LoginForm } from "./LoginForm";
 import { AdminShell } from "./AdminShell";
 import { DateFilter } from "./DateFilter";
 import { CARD, HEAD_ROW, ROW, TH } from "./ui";
-import { LeadsTable } from "./LeadsTable";
+import { ChatsTable } from "./ChatsTable";
+
+// The database returns at most this many rows at once
+const MAX_ROWS = 1000;
 
 export default async function AdminPage({
   searchParams,
@@ -25,17 +28,23 @@ export default async function AdminPage({
   const range = parseRange(from, to);
   const { since = "-infinity", until = "infinity" } = rangeTimes(range);
 
-  const [{ data: leads }, { count: totalSessions }, { data: agencyChats }] = await Promise.all([
+  const [{ data: chats }, { count: totalSessions }, { count: emails }, { data: agencyChats }] = await Promise.all([
     getSupabase()
       .from("sessions")
-      .select("id, user_name, user_email, message_count, created_at, messages, utm_source, partner")
-      .not("user_email", "is", null)
+      .select("id, user_name, user_email, message_count, created_at, utm_source, partner")
       .gte("created_at", since)
       .lt("created_at", until)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(MAX_ROWS),
     getSupabase()
       .from("sessions")
       .select("*", { count: "exact", head: true })
+      .gte("created_at", since)
+      .lt("created_at", until),
+    getSupabase()
+      .from("sessions")
+      .select("*", { count: "exact", head: true })
+      .not("user_email", "is", null)
       .gte("created_at", since)
       .lt("created_at", until),
     getSupabase()
@@ -70,7 +79,7 @@ export default async function AdminPage({
     agencies.set(key, row);
   }
 
-  const rows = (leads ?? []) as Parameters<typeof LeadsTable>[0]["rows"];
+  const rows = (chats ?? []) as Parameters<typeof ChatsTable>[0]["rows"];
 
   return (
     <AdminShell page="Chats" description="How families use Edua, and who left their email.">
@@ -80,12 +89,12 @@ export default async function AdminPage({
         {/* Stats */}
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label="Total chats" value={totalSessions ?? 0} />
-          <StatCard label="Gave an email" value={rows.length} />
+          <StatCard label="Gave an email" value={emails ?? 0} />
           <StatCard
             label="Conversion rate"
             value={
               totalSessions
-                ? `${Math.round((rows.length / totalSessions) * 100)}%`
+                ? `${Math.round(((emails ?? 0) / totalSessions) * 100)}%`
                 : "—"
             }
           />
@@ -120,15 +129,20 @@ export default async function AdminPage({
           </div>
         )}
 
-        {/* Leads table */}
+        {/* All chats, with or without an email */}
         <div>
           <h2 className="mb-3 text-base font-semibold tracking-tight text-slate-900">
-            Leads: visitors who gave an email
+            All chats
           </h2>
+          {(totalSessions ?? 0) > MAX_ROWS && (
+            <p className="mb-3 text-sm text-slate-500">
+              Showing the newest {MAX_ROWS}. Choose a shorter period to see older ones.
+            </p>
+          )}
           {rows.length === 0 ? (
-            <p className={`${CARD} px-4 py-10 text-center text-sm text-slate-500`}>{range.from || range.to ? "No leads in this period." : "No leads yet."}</p>
+            <p className={`${CARD} px-4 py-10 text-center text-sm text-slate-500`}>{range.from || range.to ? "No chats in this period." : "No chats yet."}</p>
           ) : (
-            <LeadsTable rows={rows} />
+            <ChatsTable rows={rows} />
           )}
         </div>
       </div>
