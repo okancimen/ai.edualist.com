@@ -113,11 +113,19 @@ function outsideReview(s: School) {
   };
 }
 
+/** Worked out here because Edua misreads it: the lowest fee is not always the first one. */
+function feeRange(s: School) {
+  if (!s.fees.length) return undefined;
+  const amounts = s.fees.map((f) => f.aed);
+  return { lowest: Math.min(...amounts), highest: Math.max(...amounts) };
+}
+
 function describe(s: School, turkish: boolean) {
   return {
     ...basics(s),
     grades: s.grades ?? "not confirmed",
     yearly_fees_aed: s.fees.length ? s.fees : "not confirmed",
+    fee_range_aed: feeRange(s),
     fees_year: s.fees.length ? (s.fees_year ?? "not known") : undefined,
     ...(turkish && { turkish_support: s.turkish_support ?? "not confirmed" }),
     special_needs_support: s.special_needs_support ?? "not confirmed",
@@ -175,6 +183,8 @@ export function searchSchools(allSchools: School[], input: unknown, turkish: boo
       " what sources state. Edualist has NOT confirmed this, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
     about_outside_reviews:
       "Give the month and year of outside_review, but not its source or a link, and no phrases like 'according to'. Name the source only if the family directly asks where it comes from. It is not Edualist's own opinion, and reviewer_rating is not a KHDA or ADEK rating.",
+    about_numbers:
+      "For a school's fee range, copy fee_range_aed: do not work it out from yearly_fees_aed. Never count schools yourself or add up searches.",
     matches: matches.slice(0, MAX_MATCHES).map((s) => describe(s, turkish)),
     total_matches: matches.length,
     // A detail the family asked for is not confirmed in the list, so these may or may not fit
