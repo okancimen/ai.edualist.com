@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { type ChatResult, deleteChats, loadChat } from "./actions";
+import { formatLocation } from "@/lib/location";
 import { Badge, CARD, CloseButton, DANGER, FIELD, HEAD_ROW, Initial, ROW, SECONDARY, TH } from "./ui";
 
 type Session = {
@@ -12,6 +13,8 @@ type Session = {
   created_at: string;
   utm_source: string | null;
   partner?: string | null;
+  city: string | null;
+  country: string | null;
 };
 
 function formatDate(iso: string) {
@@ -123,6 +126,7 @@ export function ChatsTable({ rows }: { rows: Session[] }) {
               </th>
               <th className={TH}>Name</th>
               <th className={TH}>Email</th>
+              <th className={TH}>Location (approx.)</th>
               <th className={TH}>Source</th>
               <th className={`${TH} text-right`}>Messages</th>
               <th className={`${TH} text-right`}>Date</th>
@@ -131,7 +135,7 @@ export function ChatsTable({ rows }: { rows: Session[] }) {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
                   No chats match these filters.
                 </td>
               </tr>
@@ -169,6 +173,9 @@ export function ChatsTable({ rows }: { rows: Session[] }) {
                   ) : (
                     <span className="text-slate-400">No email</span>
                   )}
+                </td>
+                <td className="px-4 py-3">
+                  {formatLocation(s) ?? <span className="text-slate-300">—</span>}
                 </td>
                 <td className="px-4 py-3">
                   {s.partner ? (
@@ -212,6 +219,9 @@ export function ChatsTable({ rows }: { rows: Session[] }) {
                 </p>
                 {selected.user_email && (
                   <p className="text-sm text-slate-500">{selected.user_email}</p>
+                )}
+                {formatLocation(selected) && (
+                  <p className="text-sm text-slate-500">Approximate location: {formatLocation(selected)}</p>
                 )}
               </div>
               <CloseButton onClick={() => setSelected(null)} />

@@ -31,7 +31,7 @@ export default async function AdminPage({
   const [{ data: chats }, { count: totalSessions }, { count: emails }, { data: agencyChats }] = await Promise.all([
     getSupabase()
       .from("sessions")
-      .select("id, user_name, user_email, message_count, created_at, utm_source, partner")
+      .select("id, user_name, user_email, message_count, created_at, utm_source, partner, city, country")
       .gte("created_at", since)
       .lt("created_at", until)
       .order("created_at", { ascending: false })

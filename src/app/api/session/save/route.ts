@@ -1,5 +1,6 @@
 import { MAX_MESSAGE_CHARS, MAX_USER_MESSAGES } from "@/lib/chat-limits";
 import { MAX_REPLY_CHARS, MAX_TOTAL_CHARS, parseMessages, totalChars } from "@/lib/chat-messages";
+import { visitorLocation } from "@/lib/location";
 import { getPartner, knownAgentId } from "@/lib/partners";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getSupabase } from "@/lib/supabase";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
     }
 
     const utm = (body.utm ?? {}) as Record<string, unknown>;
+    const { city, country } = visitorLocation(req.headers);
     const { error } = await getSupabase()
       .from("sessions")
       .upsert(
@@ -49,6 +51,8 @@ export async function POST(req: Request) {
           utm_source: text(utm.source, 200),
           utm_medium: text(utm.medium, 200),
           utm_campaign: text(utm.campaign, 200),
+          // Left out when unknown, so a later save never clears it
+          ...(country && { city, country }),
           // Left out for the main site, so it works even before supabase/partners.sql has been run
           ...(partner && {
             partner: partner.slug,

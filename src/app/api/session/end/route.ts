@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { escapeHtml } from "@/lib/escape-html";
+import { formatLocation, visitorLocation } from "@/lib/location";
 import { getPartner, knownAgentId } from "@/lib/partners";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendTranscript } from "@/lib/transcript-email";
@@ -45,11 +46,14 @@ export async function POST(req: Request) {
 
     const date = new Date().toLocaleString("en-GB", { timeZone: "Europe/Istanbul" });
 
+    const location = formatLocation(visitorLocation(req.headers));
+
     const html = `
 <h2>Edua by Edualist: Chat transcript</h2>
 <p><strong>Date:</strong> ${date}</p>
 ${userName ? `<p><strong>Name:</strong> ${escapeHtml(userName)}</p>` : ""}
 ${userEmail ? `<p><strong>Email:</strong> <a href="mailto:${escapeHtml(userEmail)}">${escapeHtml(userEmail)}</a></p>` : ""}
+${location ? `<p><strong>Approximate location:</strong> ${escapeHtml(location)}</p>` : ""}
 ${partner ? `<p><strong>Agency:</strong> ${escapeHtml(partner.name)}${agentId ? ` (${escapeHtml(partner.agents[agentId].name)})` : ""}</p>` : ""}
 <hr/>
 <pre style="font-family:sans-serif;white-space:pre-wrap;line-height:1.6">${escapeHtml(transcript)}</pre>
