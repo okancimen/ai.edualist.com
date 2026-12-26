@@ -5,7 +5,13 @@ import { listSchools } from "@/lib/schools";
 const MAX_MATCHES = 8;
 const MAX_POSSIBLE = 40;
 
-export const FIND_SCHOOLS: Anthropic.Tool = {
+const NEEDS_TURKISH_SUPPORT = {
+  type: "boolean",
+  description: "True if Turkish lessons, staff or a Turkish community matter to the family",
+};
+
+/** Edua's school search. Turkish support is part of it only when Turkish topics belong in the chat. */
+export const findSchoolsTool = (turkish: boolean): Anthropic.Tool => ({
   name: "find_schools",
   description:
     "Searches Edualist's list of private schools in Dubai and Abu Dhabi. Use it before recommending or comparing schools, or answering about a named school's rating, area, curriculum or fees. All filters are optional.",
@@ -21,10 +27,7 @@ export const FIND_SCHOOLS: Anthropic.Tool = {
       area: { type: "string", description: "Area or city, for example Al Barsha or Al Ain" },
       curriculum: { type: "string", enum: [...CURRICULA] },
       min_rating: { type: "string", enum: ["outstanding", "very-good", "good", "acceptable"] },
-      needs_turkish_support: {
-        type: "boolean",
-        description: "True if Turkish lessons, staff or a Turkish community matter to the family",
-      },
+      ...(turkish && { needs_turkish_support: NEEDS_TURKISH_SUPPORT }),
       needs_special_needs_support: {
         type: "boolean",
         description: "True if the family asks for learning support or special educational needs provision",
@@ -32,7 +35,7 @@ export const FIND_SCHOOLS: Anthropic.Tool = {
       max_fee_aed: { type: "number", description: "Highest yearly tuition fee the family can pay, in AED" },
     },
   },
-};
+});
 
 function normalise(value: string): string {
   return value
@@ -110,13 +113,13 @@ function outsideReview(s: School) {
   };
 }
 
-function describe(s: School) {
+function describe(s: School, turkish: boolean) {
   return {
     ...basics(s),
     grades: s.grades ?? "not confirmed",
     yearly_fees_aed: s.fees.length ? s.fees : "not confirmed",
     fees_year: s.fees.length ? (s.fees_year ?? "not known") : undefined,
-    turkish_support: s.turkish_support ?? "not confirmed",
+    ...(turkish && { turkish_support: s.turkish_support ?? "not confirmed" }),
     special_needs_support: s.special_needs_support ?? "not confirmed",
     website: s.website ?? undefined,
     edualist_experience: s.edualist_experience ?? undefined,
@@ -126,13 +129,14 @@ function describe(s: School) {
   };
 }
 
-export function searchSchools(allSchools: School[], input: unknown) {
+export function searchSchools(allSchools: School[], input: unknown, turkish: boolean) {
   const q = (typeof input === "object" && input ? input : {}) as Record<string, unknown>;
   const schools = q.emirate ? allSchools.filter((s) => s.emirate === q.emirate) : allSchools;
   const name = typeof q.name === "string" ? q.name : "";
   const area = typeof q.area === "string" ? q.area : "";
   const curriculum = typeof q.curriculum === "string" ? q.curriculum : "";
   const minRating = typeof q.min_rating === "string" ? rank(q.min_rating) : null;
+  const needsTurkish = turkish && q.needs_turkish_support === true;
   const maxFee = typeof q.max_fee_aed === "number" ? q.max_fee_aed : null;
 
   const base = schools
@@ -154,7 +158,7 @@ export function searchSchools(allSchools: School[], input: unknown) {
     if (curriculum && s.curricula.length && !s.curricula.includes(curriculum)) continue;
     if (maxFee !== null && s.fees.length && s.fees.every((f) => f.aed > maxFee)) continue;
     const support = [
-      ...(q.needs_turkish_support === true ? [offers(s.turkish_support)] : []),
+      ...(needsTurkish ? [offers(s.turkish_support)] : []),
       ...(q.needs_special_needs_support === true ? [offers(s.special_needs_support)] : []),
     ];
     if (support.includes(false)) continue;
@@ -167,15 +171,16 @@ export function searchSchools(allSchools: School[], input: unknown) {
     // Both reminders are kept next to the data: Edua follows them less reliably from her instructions alone
     about_links: "Give every school you name its own google_maps link, in lists and tables too.",
     about_support_notes:
-      "turkish_support and special_needs_support are what sources state. Edualist has NOT confirmed them, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
+      (turkish ? "turkish_support and special_needs_support are" : "special_needs_support is") +
+      " what sources state. Edualist has NOT confirmed this, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
     about_outside_reviews:
       "Give the month and year of outside_review, but not its source or a link, and no phrases like 'according to'. Name the source only if the family directly asks where it comes from. It is not Edualist's own opinion, and reviewer_rating is not a KHDA or ADEK rating.",
-    matches: matches.slice(0, MAX_MATCHES).map(describe),
+    matches: matches.slice(0, MAX_MATCHES).map((s) => describe(s, turkish)),
     total_matches: matches.length,
     // A detail the family asked for is not confirmed in the list, so these may or may not fit
     possible_matches: possible.slice(0, MAX_POSSIBLE).map((s) => ({
       ...basics(s),
-      ...(q.needs_turkish_support === true && { turkish_support: s.turkish_support ?? "not confirmed" }),
+      ...(needsTurkish && { turkish_support: s.turkish_support ?? "not confirmed" }),
       ...(q.needs_special_needs_support === true && {
         special_needs_support: s.special_needs_support ?? "not confirmed",
       }),
@@ -188,9 +193,12 @@ export function searchSchools(allSchools: School[], input: unknown) {
   };
 }
 
-export async function runSchoolSearch(input: unknown): Promise<{ content: string; is_error?: boolean }> {
+export async function runSchoolSearch(
+  input: unknown,
+  turkish: boolean
+): Promise<{ content: string; is_error?: boolean }> {
   try {
-    return { content: JSON.stringify(searchSchools(await listSchools(), input)) };
+    return { content: JSON.stringify(searchSchools(await listSchools(), input, turkish)) };
   } catch (e) {
     console.error("School search failed:", e);
     return { content: "The school list is unavailable right now.", is_error: true };

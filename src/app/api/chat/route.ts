@@ -5,8 +5,9 @@ import { getPartner } from "@/lib/partners";
 import { greetingLanguage } from "@/lib/greeting";
 import { retrieveContext } from "@/lib/rag";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { FIND_SCHOOLS, runSchoolSearch } from "@/lib/school-search";
+import { findSchoolsTool, runSchoolSearch } from "@/lib/school-search";
 import { buildSystemPrompt } from "@/lib/system-prompt";
+import { isTurkishRelevant } from "@/lib/turkish";
 
 const client = new Anthropic();
 
@@ -63,6 +64,8 @@ export async function POST(req: Request) {
   const query = userMessages.at(-1)?.content ?? "";
 
   // Retrieve relevant context from the knowledge base
+  const language = greetingLanguage(body?.language);
+  const turkish = isTurkishRelevant(userMessages.map((m) => m.content), language);
   let systemPrompt = buildSystemPrompt(
     partner && {
       name: partner.name,
@@ -70,7 +73,8 @@ export async function POST(req: Request) {
       readerDemo: partner.readerDemo,
       canShare: userMessages.length >= USER_MESSAGES_BEFORE_SHARING,
     },
-    greetingLanguage(body?.language)
+    language,
+    turkish
   );
   if (query) {
     try {
@@ -97,7 +101,7 @@ export async function POST(req: Request) {
             max_tokens: 2048,
             system: systemPrompt,
             messages: conversation,
-            tools: [FIND_SCHOOLS],
+            tools: [findSchoolsTool(turkish)],
             // The last round must answer with what has been found
             tool_choice: { type: round < MAX_SEARCH_ROUNDS ? "auto" : "none" },
           });
@@ -121,7 +125,7 @@ export async function POST(req: Request) {
               .map(async (block) => ({
                 type: "tool_result" as const,
                 tool_use_id: block.id,
-                ...(await runSchoolSearch(block.input)),
+                ...(await runSchoolSearch(block.input, turkish)),
               }))
           );
           conversation.push({ role: "assistant", content: reply.content }, { role: "user", content: results });
