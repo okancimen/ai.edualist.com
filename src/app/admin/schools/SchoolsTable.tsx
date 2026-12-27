@@ -24,16 +24,41 @@ const RATING_TONES: Record<string, Tone> = {
   "very-weak": "red",
 };
 
+/** What each column sorts by. Empty values (null) always go to the bottom. */
+const COLUMNS: { label: string; value: (s: School) => string | number | null }[] = [
+  { label: "School", value: (s) => s.name },
+  { label: "Experience", value: (s) => (s.edualist_experience ? 0 : 1) },
+  { label: "Emirate / Area", value: (s) => `${s.emirate} ${s.area ?? "\uffff"}` },
+  { label: "Rating", value: (s) => (s.rating ? (RATINGS as readonly string[]).indexOf(s.rating) : null) },
+  { label: "Curriculum", value: (s) => s.curricula.join(", ") || null },
+  { label: "Fees", value: (s) => (s.fees.length ? 0 : 1) },
+  { label: "Approved", value: (s) => s.checked_at },
+];
+
+const compare = (a: string | number, b: string | number) =>
+  typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "en", { numeric: true });
+
+function sortSchools(schools: School[], column: number, descending: boolean): School[] {
+  const { value } = COLUMNS[column];
+  return [...schools].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    const order =
+      x === null || y === null ? Number(x === null) - Number(y === null) : compare(x, y) * (descending ? -1 : 1);
+    return order || compare(a.name, b.name);
+  });
+}
+
 export function SchoolsTable({ schools }: { schools: School[] }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [emirate, setEmirate] = useState("");
   const [rating, setRating] = useState("");
   const [experience, setExperience] = useState("");
+  const [sort, setSort] = useState({ column: 0, descending: false });
   const [editing, setEditing] = useState<School | "new" | null>(null);
 
   const query = search.trim().toLocaleLowerCase("en");
-  const visible = schools.filter(
+  const matching = schools.filter(
     (s) =>
       `${s.name} ${s.area ?? ""}`.toLocaleLowerCase("en").includes(query) &&
       (!emirate || s.emirate === emirate) &&
@@ -41,6 +66,7 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
       (!experience || (experience === "yes") === !!s.edualist_experience) &&
       (!status || (status === "checked") === !!s.checked_at)
   );
+  const visible = sortSchools(matching, sort.column, sort.descending);
   const checked = schools.filter((s) => s.checked_at).length;
 
   return (
@@ -116,13 +142,26 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className={HEAD_ROW}>
-              <th className={TH}>School</th>
-              <th className={TH}>Experience</th>
-              <th className={TH}>Emirate / Area</th>
-              <th className={TH}>Rating</th>
-              <th className={TH}>Curriculum</th>
-              <th className={TH}>Fees</th>
-              <th className={TH}>Approved</th>
+              {COLUMNS.map(({ label }, i) => {
+                const active = sort.column === i;
+                return (
+                  <th
+                    key={label}
+                    aria-sort={active ? (sort.descending ? "descending" : "ascending") : undefined}
+                    className={TH}
+                  >
+                    <button
+                      onClick={() => setSort({ column: i, descending: active && !sort.descending })}
+                      className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-brand ${active ? "text-slate-900" : ""}`}
+                    >
+                      {label}
+                      <span aria-hidden className={active ? "" : "text-slate-300"}>
+                        {active ? (sort.descending ? "↓" : "↑") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
