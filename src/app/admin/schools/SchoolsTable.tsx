@@ -28,6 +28,8 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [emirate, setEmirate] = useState("");
+  const [rating, setRating] = useState("");
+  const [experience, setExperience] = useState("");
   const [editing, setEditing] = useState<School | "new" | null>(null);
 
   const query = search.trim().toLocaleLowerCase("en");
@@ -35,14 +37,15 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
     (s) =>
       `${s.name} ${s.area ?? ""}`.toLocaleLowerCase("en").includes(query) &&
       (!emirate || s.emirate === emirate) &&
-      (!status ||
-        (status === "experience" ? !!s.edualist_experience : (status === "checked") === !!s.checked_at))
+      (!rating || (s.rating ?? "none") === rating) &&
+      (!experience || (experience === "yes") === !!s.edualist_experience) &&
+      (!status || (status === "checked") === !!s.checked_at)
   );
   const checked = schools.filter((s) => s.checked_at).length;
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <input
           type="search"
           aria-label="Search schools"
@@ -65,18 +68,41 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
           ))}
         </select>
         <select
-          aria-label="Status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          aria-label="KHDA or ADEK rating"
+          value={rating}
+          onChange={(e) => setRating(e.target.value)}
           className={`${FIELD} sm:w-52`}
         >
-          <option value="">All</option>
+          <option value="">All KHDA/ADEK ratings</option>
+          {RATINGS.map((r) => (
+            <option key={r} value={r}>
+              {RATING_LABELS[r]}
+            </option>
+          ))}
+          <option value="none">No rating</option>
+        </select>
+        <select
+          aria-label="Edualist experience"
+          value={experience}
+          onChange={(e) => setExperience(e.target.value)}
+          className={`${FIELD} sm:w-52`}
+        >
+          <option value="">All experience</option>
+          <option value="yes">With Edualist experience</option>
+          <option value="no">Without experience</option>
+        </select>
+        <select
+          aria-label="Approval status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className={`${FIELD} sm:w-44`}
+        >
+          <option value="">All approvals</option>
           <option value="checked">Approved</option>
           <option value="unchecked">Awaiting approval</option>
-          <option value="experience">With Edualist experience</option>
         </select>
         <p className="text-sm text-slate-500 sm:ml-auto">
-          {checked} / {schools.length} approved
+          {visible.length} shown · {checked} / {schools.length} approved
         </p>
         <button
           onClick={() => setEditing("new")}
