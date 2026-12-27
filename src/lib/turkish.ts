@@ -33,3 +33,14 @@ export function isTurkishRelevant(userMessages: string[], browserLanguage: Greet
     return MENTION.test(text.replace(DENIAL, " "));
   });
 }
+
+/** Leaves out the sentences of a school note that bring up Turkish topics. */
+export function withoutTurkishSentences(text: string | null): string | undefined {
+  return (
+    text
+      ?.split(/(?<=[.!?])\s+|\n+/)
+      .filter((sentence) => !MENTION.test(simplify(sentence)))
+      .join(" ")
+      .trim() || undefined
+  );
+}

@@ -35,7 +35,8 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
     (s) =>
       `${s.name} ${s.area ?? ""}`.toLocaleLowerCase("en").includes(query) &&
       (!emirate || s.emirate === emirate) &&
-      (!status || (status === "checked") === !!s.checked_at)
+      (!status ||
+        (status === "experience" ? !!s.edualist_experience : (status === "checked") === !!s.checked_at))
   );
   const checked = schools.filter((s) => s.checked_at).length;
 
@@ -64,14 +65,15 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
           ))}
         </select>
         <select
-          aria-label="Approval status"
+          aria-label="Status"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className={`${FIELD} sm:w-44`}
+          className={`${FIELD} sm:w-52`}
         >
           <option value="">All</option>
           <option value="checked">Approved</option>
           <option value="unchecked">Awaiting approval</option>
+          <option value="experience">With Edualist experience</option>
         </select>
         <p className="text-sm text-slate-500 sm:ml-auto">
           {checked} / {schools.length} approved
@@ -89,6 +91,7 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
           <thead>
             <tr className={HEAD_ROW}>
               <th className={TH}>School</th>
+              <th className={TH}>Experience</th>
               <th className={TH}>Emirate / Area</th>
               <th className={TH}>Rating</th>
               <th className={TH}>Curriculum</th>
@@ -107,6 +110,7 @@ export function SchoolsTable({ schools }: { schools: School[] }) {
                     {s.name}
                   </button>
                 </td>
+                <td className="px-4 py-3">{s.edualist_experience ? <Badge tone="purple">Edualist</Badge> : "—"}</td>
                 <td className="px-4 py-3">
                   {s.emirate}
                   {s.area && <span className="block text-xs text-slate-500">{s.area}</span>}
@@ -260,7 +264,7 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
                 name="edualist_experience"
                 rows={3}
                 maxLength={1000}
-                placeholder="We visited the school in 2025. We placed a student in Year 4."
+                placeholder="We visited the school in 2025. We have placed students here."
                 defaultValue={school?.edualist_experience ?? ""}
                 className={FIELD}
               />
@@ -274,8 +278,8 @@ function SchoolForm({ school, onClose }: { school: School | null; onClose: () =>
           <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-2">
             <legend className="px-1 text-sm font-semibold text-slate-900">Outside review</legend>
             <p className="text-xs text-slate-500 sm:col-span-2">
-              Edua may share this with families and always names the source. She uses it only when the source, link and
-              date are filled in. Write it in your own words and don&apos;t include people&apos;s names.
+              Edua may share this with families, with its date but not its source. She uses it only when the source, link
+              and date are filled in. Write it in your own words and don&apos;t include people&apos;s names.
             </p>
             <div className="sm:col-span-2">
               <Field label="Review summary (2-3 lines)">

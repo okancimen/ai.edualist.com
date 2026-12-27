@@ -1,6 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { AUTHORITIES, CURRICULA, EMIRATES, RATINGS, type School } from "@/lib/school-types";
+import { hidePlacementDetails } from "@/lib/placements";
 import { listSchools } from "@/lib/schools";
+import { withoutTurkishSentences } from "@/lib/turkish";
 
 const MAX_MATCHES = 8;
 const MAX_POSSIBLE = 40;
@@ -121,6 +123,11 @@ function feeRange(s: School) {
 }
 
 function describe(s: School, turkish: boolean) {
+  // Notes may mention Turkish families, which Edua gets only when the topic is relevant
+  const shareable = (text: string | null) => {
+    const safe = text ? hidePlacementDetails(text) : null;
+    return turkish ? (safe ?? undefined) : withoutTurkishSentences(safe);
+  };
   return {
     ...basics(s),
     grades: s.grades ?? "not confirmed",
@@ -130,8 +137,8 @@ function describe(s: School, turkish: boolean) {
     ...(turkish && { turkish_support: s.turkish_support ?? "not confirmed" }),
     special_needs_support: s.special_needs_support ?? "not confirmed",
     website: s.website ?? undefined,
-    edualist_experience: s.edualist_experience ?? undefined,
-    notes: s.notes ?? undefined,
+    edualist_experience: shareable(s.edualist_experience),
+    notes: shareable(s.notes),
     outside_review: outsideReview(s),
     details_checked_by_edualist: s.checked_at ?? "no",
   };
@@ -181,6 +188,8 @@ export function searchSchools(allSchools: School[], input: unknown, turkish: boo
     about_support_notes:
       (turkish ? "turkish_support and special_needs_support are" : "special_needs_support is") +
       " what sources state. Edualist has NOT confirmed this, whatever details_checked_by_edualist says. Introduce these schools as having stated support, never confirmed support.",
+    about_edualist_experience:
+      "If it mentions placing students, say only that Edualist has placed students there. Leave out their grade or year group, the month or year, how many, and where they or their family came from, so that no child can be recognised.",
     about_outside_reviews:
       "Give the month and year of outside_review, but not its source or a link, and no phrases like 'according to'. Name the source only if the family directly asks where it comes from. It is not Edualist's own opinion, and reviewer_rating is not a KHDA or ADEK rating.",
     about_numbers:
